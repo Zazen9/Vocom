@@ -22,10 +22,12 @@ struct MonitorControl {
 };
 
 // Processes 480 normalized mono samples at 48 kHz per call, on the calling thread.
-// All streams, including optional filtered playback, exist only during this call.
+// While cancel_echo is set, playback holds the matching samples sent to the default
+// speakers; otherwise it is null. All streams, including optional filtered playback
+// and the speaker capture, exist only during this call.
 void run_audio(const std::string& input_id,
-               const std::function<void(const float*, float*)>& process,
+               const std::function<void(const float* input, const float* playback, float* output)>& process,
                const std::function<void()>& ready,
-               const std::atomic_bool& stop, MonitorControl& monitor);
+               const std::atomic_bool& stop, MonitorControl& monitor, const std::atomic_bool& cancel_echo);
 
 }

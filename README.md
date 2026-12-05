@@ -2,7 +2,7 @@
 
 # Vocum
 
-Vocum turns a physical microphone into **Vocum Microphone**, a noise-filtered input for calls, recording, and streaming on Linux. A small speech model runs on your NVIDIA GPU. Audio stays on your machine, and the model ships with the app. 
+Vocum turns a physical microphone into **Vocum Microphone**, a noise-filtered input for calls, recording, and streaming on Linux. A small speech model runs on your NVIDIA GPU. Optional echo cancellation stops call audio from your speakers bleeding back into the microphone. Audio stays on your machine, and the model ships with the app. 
 
 ![Control panel screenshot](resources/preview.png)
 
@@ -67,17 +67,28 @@ The builder uses Podman to download a Fedora environment matching your host rele
 
 ![Control panel screenshot](resources/preview-systemtray.png)
 
+### Cancel speaker echo
+
+If you take calls on speakers instead of headphones, your microphone also picks up the other people’s voices, and they hear themselves a moment later. Check **Cancel speaker echo** to remove your speaker output from the microphone before the noise filter. It works for any app that plays through your default output.
+
+1. Check **Cancel speaker echo**. You can turn it on or off while filtering, and Vocum remembers your choice.
+2. Talk normally while the other side speaks. Vocum learns how sound travels from your speakers to your microphone within a few seconds of their speech, and relearns if you move either one.
+
+Vocum reads your desktop’s default output through a passive capture named **Vocum echo reference**. It does not keep a sleeping output awake. A linear adaptive filter covers up to 250 ms of speaker delay and room echo, and a second stage reduces what remains from speaker distortion. It runs on the CPU, uses about 1% of one core and adds no delay. When you and the other person talk at the same time, your voice passes through.
+
+Echo cancellation pauses while **Listen to filtered microphone** is checked. That playback goes to the same output, and Vocum would treat your own voice as echo. Audio sent to an output other than the default is not cancelled. Headphones remain the most reliable way to avoid echo.
+
 ### Startup and appearance
 
 Under **At login**, choose **Don’t start** (the default), **Open Vocum** to open the idle panel, or **Start filtering** to use your saved microphone and strength automatically. If the saved microphone takes time to appear, Vocum waits about 20 seconds before opening the panel for you to choose an input.
 
-The **Theme** selector offers **Dark**, **Retro Terminal**, **Aero**, and **Vapourwave**. You can switch while filtering, and Vocum remembers your choice. All four themes share the iruixos header with Vocum’s folded V. The footer shows the installed Vocum version. Click the animated **by iruixos** credit to open the project website. [iruixos](https://iruixos.com)
+The **Theme** selector offers **Dark**, **Retro Terminal**, **Aero**, **Vapourwave**, and **Archmage**. Archmage pairs sapphire panels with teal spellfire, a star field and a faint summoning circle. Its serif face uses EB Garamond when it is installed and falls back to Palatino or Noto Serif. You can switch while filtering, and Vocum remembers your choice. All five themes share the iruixos header with Vocum’s folded V. The footer shows the installed Vocum version. Click the animated **by iruixos** credit to open the project website. [iruixos](https://iruixos.com)
 
 ![Control panel screenshot](resources/preview-themes.png)
 
 ## What the filter handles
 
-Vocum’s 1,089-parameter spectral-mask network estimates how much speech to preserve in each frequency bin. It processes mono audio at 48 kHz in 10 ms steps. It was trained on synthetic English speech mixed with fan noise, hiss, motor hum, and clicks. Competing speakers and music can still come through. The model notes include recorded-speech measurements, training inputs, and commands to reproduce the weights. [Model notes](engine/MODEL.md)
+Vocum’s 1,089-parameter spectral-mask network estimates how much speech to preserve in each frequency bin. It processes mono audio at 48 kHz in 10 ms steps. It was trained on synthetic English speech mixed with fan noise, hiss, motor hum, and clicks. Competing speakers and music can still come through. Sound from your own speakers is better handled by **Cancel speaker echo**, which runs before the model. The model notes include recorded-speech measurements, training inputs, and commands to reproduce the weights. [Model notes](engine/MODEL.md)
 
 ## Troubleshooting
 
@@ -85,6 +96,7 @@ Vocum’s 1,089-parameter spectral-mask network estimates how much speech to pre
 | --- | --- |
 | CUDA fails to start | Run `vocum --check` to exercise the bundled model and see the driver or GPU error. |
 | Your physical mic is missing | Run `vocum --list-inputs` in the same desktop session. Reconnect the mic and click **Refresh**. |
+| Others still hear themselves | Check that **Cancel speaker echo** is on and **Listen to filtered microphone** is off. Run `wpctl status`: the call should play through the default output (marked `*`) and **Vocum echo reference** should be listed under streams. Give it a few seconds of the other person talking. |
 | Your calling app cannot find Vocum | Start filtering, then run `wpctl status` and look for **Vocum Microphone** under sources. For a PulseAudio client, check `pactl list short sources` and the PipeWire PulseAudio service. |
 
 ## Build from source

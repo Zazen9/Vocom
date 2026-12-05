@@ -1,5 +1,7 @@
 #pragma once
 
+#include "spectrum.hpp"
+
 #include <memory>
 #include <string>
 
@@ -15,7 +17,8 @@ public:
     Denoiser& operator=(const Denoiser&) = delete;
 
     std::string gpuName() const;
-    void process(const float* input, float* output, float strength);
+    // Echo gains come from an EchoCanceller that produced this input block.
+    void process(const float* input, float* output, float strength, const Gains* echo = nullptr);
 
 private:
     struct Impl;

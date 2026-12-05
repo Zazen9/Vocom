@@ -7,6 +7,9 @@
 #include <QPixmap>
 #include <QStyle>
 
+#include <cmath>
+#include <numbers>
+
 namespace vocum {
 namespace {
 
@@ -40,6 +43,12 @@ const ThemeSpec themes[] = {
       {"#82729f", "#bfb2db", "#eee7ff"}, {"#ff71d8", "#b398ff", "#56eee8"},
       {"#ff71d8", "#b398ff", "#56eee8"}},
      "#160f2c", "#251941", "#362553", "#82729f", "#44345f", "#ff9ce3", "#523575", "#ffd39f"},
+    // Sapphire robes and teal spellfire, with gilded warnings.
+    {Theme::Archmage, "archmage", "Archmage",
+     {"#eef4ff", "#a6b8de", "#8ff7e8", "#d3defa", "#a9bbe2", "#1d2b5a", "#16335f",
+      {"#5a6fb0", "#9db0e6", "#e6edff"}, {"#5b82ff", "#2fb8e0", "#5ef2da"},
+      {"#5b82ff", "#2fb8e0", "#5ef2da"}},
+     "#0b1230", "#111c45", "#1b2b5e", "#3f5ea8", "#26386e", "#5ef2da", "#1f4a78", "#ffd479"},
 };
 
 const ThemeSpec &specFor(Theme theme) {
@@ -166,6 +175,24 @@ QString styleSheet(const ThemeSpec &spec) {
                 background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #302048,stop:.55 #251941,stop:1 #22213f); }
         )");
         break;
+    case Theme::Archmage:
+        // A sapphire tome with teal-lit edges and a gold-leaf focus ring.
+        css += QStringLiteral(R"(
+            QFrame#card { border: 1px solid #4b6fc0; border-radius: 12px;
+                background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #18275e,stop:.6 #111c45,stop:1 #0c2a4a); }
+            QFrame#rule { background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #26386e,stop:.5 #2a8fa6,stop:1 #26386e); }
+            QLabel#field { color:#e3ecff; }
+            QLabel#badge[active="true"] { color:#5ef2da; background:#0e2c47; border-color:#3fc9c0; }
+            QPushButton, QComboBox { border-color:#3f5ea8; }
+            QPushButton:hover, QComboBox:hover { background:#21407a; border-color:#5ef2da; }
+            QPushButton:focus, QComboBox:focus, QCheckBox::indicator:focus { border-color:#ffd479; }
+            QPushButton#primary { color:#081028; border-color:#8ff7e8; border-radius: 7px; }
+            QPushButton#primary:focus { border-color:#ffd479; }
+            QSlider::handle:horizontal { background:#eef4ff; border-color:#5ef2da; }
+            QSlider:focus::handle:horizontal { border-color:#ffd479; }
+            QComboBox QAbstractItemView { selection-color:#081028; selection-background-color:#5ef2da; }
+        )");
+        break;
     }
 
     QString gradient = QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 %1,stop:.5 %2,stop:1 %3)");
@@ -208,6 +235,10 @@ void applyTheme(Theme theme) {
         font.setStyleHint(QFont::Monospace);
     } else if (theme == Theme::Aero) {
         font.setFamilies({"Segoe UI", "Tahoma", desktopFont.family()});
+    } else if (theme == Theme::Archmage) {
+        font.setFamilies({"EB Garamond", "Palatino Linotype", "Book Antiqua", "Noto Serif", "Liberation Serif",
+                          desktopFont.family()});
+        font.setStyleHint(QFont::Serif);
     }
     QApplication::setFont(font);
     QPalette palette = QApplication::style()->standardPalette();
@@ -269,6 +300,48 @@ void paintThemeBackdrop(QPainter &p, const QRect &bounds, Theme theme) {
         const int center = bounds.center().x();
         for (int x = bounds.left() - bounds.width(); x <= bounds.right() + bounds.width(); x += 88)
             p.drawLine(QPointF(center + (x - center) * .35, horizon), QPointF(x, bottom));
+        p.restore();
+    } else if (theme == Theme::Archmage) {
+        QLinearGradient night(bounds.topLeft(), bounds.bottomLeft());
+        night.setColorAt(0, QColor("#0d1638"));
+        night.setColorAt(.6, QColor("#0b1230"));
+        night.setColorAt(1, QColor("#08263a"));
+        p.fillRect(bounds, night);
+        p.save();
+        p.setRenderHint(QPainter::Antialiasing);
+        // A fixed scatter of stars, so the sky stays put as the window resizes.
+        uint32_t seed = 7;
+        auto next = [&seed] { seed = seed * 1664525U + 1013904223U; return (seed >> 8) / 16777216.; };
+        p.setPen(Qt::NoPen);
+        for (int i = 0; i < 70; ++i) {
+            const QPointF star(bounds.left() + next() * bounds.width(), bounds.top() + next() * bounds.height());
+            const qreal size = .6 + next() * 1.1;
+            p.setBrush(QColor(i % 5 ? QColor(190, 214, 255, 70) : QColor(94, 242, 218, 90)));
+            p.drawEllipse(star, size, size);
+        }
+        // The teal summoning circle rises from the lower right corner.
+        const qreal radius = std::min(bounds.width(), bounds.height()) * .42;
+        const QPointF center(bounds.right() - radius * .45, bounds.bottom() - radius * .35);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(94, 242, 218, 34), 2));
+        p.drawEllipse(center, radius, radius);
+        p.setPen(QPen(QColor(94, 242, 218, 24), 1));
+        p.drawEllipse(center, radius * .9, radius * .9);
+        p.drawEllipse(center, radius * .55, radius * .55);
+        for (int i = 0; i < 48; ++i) {
+            const qreal angle = i * 2 * std::numbers::pi / 48;
+            const QPointF direction(std::cos(angle), std::sin(angle));
+            p.drawLine(center + direction * radius * .9, center + direction * radius * (i % 4 ? .94 : .99));
+        }
+        p.setPen(QPen(QColor(91, 130, 255, 30), 1.5));
+        for (int triangle = 0; triangle < 2; ++triangle) {
+            QPolygonF star;
+            for (int i = 0; i < 3; ++i) {
+                const qreal angle = triangle * std::numbers::pi / 3 + i * 2 * std::numbers::pi / 3 - std::numbers::pi / 2;
+                star << center + QPointF(std::cos(angle), std::sin(angle)) * radius * .9;
+            }
+            p.drawPolygon(star);
+        }
         p.restore();
     }
 }

@@ -1,0 +1,26 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Arch provides the Qt 6 and KF6 libraries named in PKGBUILD. The CUDA kernel is
+    # checked in and the driver loads at run time, so the build needs no GPU.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel pkgconf qt6-base qt6-svg \
+            kdbusaddons kwindowsystem gst-plugins-base-libs pipewire
+
+      - uses: actions/checkout@v4
+
+      - name: Build the panel and audio engine
+        run: make -j"$(nproc)"
+
+      - name: Test the echo canceller
+        run: make test

@@ -201,6 +201,15 @@ public:
         strength_->setValue(settings_.value("strength", 85).toInt());
         strengthLabel->setBuddy(strength_);
         settingsLayout->addWidget(strength_);
+        auto *echoLine = new QHBoxLayout;
+        echo_ = new QCheckBox("Cancel speaker echo");
+        echo_->setObjectName("echoCancel");
+        echo_->setToolTip("Remove sound from your default speakers that the microphone picks up.");
+        echo_->setChecked(settings_.value("echoCancel", false).toBool());
+        echoLine->addWidget(echo_);
+        echoLine->addStretch();
+        echoLine->addWidget(label("For speakers", "muted"));
+        settingsLayout->addLayout(echoLine);
         auto *listenLine = new QHBoxLayout;
         monitor_ = new QCheckBox("Listen to filtered microphone");
         monitor_->setObjectName("monitorOutput");
@@ -230,7 +239,7 @@ public:
         themeSelector->setObjectName("themeSelector");
         themeLabel->setBuddy(themeSelector);
         for (auto theme : {vocum::Theme::Dark, vocum::Theme::RetroTerminal,
-                           vocum::Theme::Aero, vocum::Theme::Vapourwave})
+                           vocum::Theme::Aero, vocum::Theme::Vapourwave, vocum::Theme::Archmage})
             themeSelector->addItem(vocum::themeName(theme), vocum::themeSlug(theme));
         themeSelector->setCurrentIndex(themeSelector->findData(vocum::themeSlug(theme_)));
         themeLine->addWidget(themeLabel);
@@ -323,6 +332,11 @@ public:
             settings_.setValue("strength", value);
             if (mode_ == Mode::Running) command({{"strength", value}});
         });
+        connect(echo_, &QCheckBox::toggled, this, [this](bool enabled) {
+            settings_.setValue("echoCancel", enabled);
+            if (mode_ == Mode::Running) command({{"echo", enabled}});
+            renderState();
+        });
         connect(monitor_, &QCheckBox::clicked, this, [this](bool enabled) {
             monitorPending_ = true;
             monitorMessage_.clear();
@@ -341,7 +355,7 @@ public:
         if (loginPending_) loginWait_.start();
         discover();
         setMinimumSize(body->minimumSizeHint().width() + style()->pixelMetric(QStyle::PM_ScrollBarExtent), 350);
-        resize(550, std::min(760, screen()->availableGeometry().height() - 48));
+        resize(550, std::min(800, screen()->availableGeometry().height() - 48));
     }
 
     bool hasTray() const { return tray_ != nullptr; }
@@ -518,8 +532,10 @@ private:
         gpu_.clear();
         mode_ = Mode::Starting;
         renderState();
-        worker_.start(enginePath(), {"--input", input_->currentData().toString(),
-                                     "--strength", QString::number(strength_->value())});
+        QStringList arguments{"--input", input_->currentData().toString(),
+                              "--strength", QString::number(strength_->value())};
+        if (echo_->isChecked()) arguments << "--cancel-echo";
+        worker_.start(enginePath(), arguments);
     }
 
     void command(const QJsonObject &object) {
@@ -577,6 +593,7 @@ private:
         input_->setEnabled(idle && !scanning_ && input_->count() > 0);
         refresh_->setEnabled(idle && !scanning_);
         strength_->setEnabled(idle || mode_ == Mode::Running);
+        echo_->setEnabled(idle || mode_ == Mode::Running);
         monitor_->setEnabled(mode_ == Mode::Running && !monitorPending_);
         start_->setEnabled(mode_ != Mode::Stopping && (!idle || (input_->currentIndex() >= 0 && !scanning_)));
         hide_->setVisible(tray_ && mode_ == Mode::Running);
@@ -598,6 +615,8 @@ private:
             button = "Stop filtering";
             info = "Select Vocum Microphone in your calling or recording app.";
             if (!gpu_.isEmpty()) info += "\nProcessing on " + gpu_ + ".";
+            // Filtered playback reaches the default output, so it cannot be told apart from echo.
+            if (echo_->isChecked() && monitor_->isChecked()) info += "\nEcho cancellation pauses while you listen.";
             break;
         case Mode::Stopping:
             state = "Stopping";
@@ -630,7 +649,7 @@ private:
     vocum::BrandHeader *banner_;
     vocum::Theme theme_ = vocum::Theme::Dark;
     QComboBox *input_, *login_;
-    QCheckBox *monitor_;
+    QCheckBox *monitor_, *echo_;
     QSlider *strength_;
     QLabel *percentage_, *badge_, *status_;
     SignalMeters *meters_;

@@ -120,12 +120,13 @@ void Spectrum::analyze(const float* input) {
     started = true;
 }
 
-void Spectrum::reconstruct(const Gains& gains, float strength, float* output) {
+void Spectrum::reconstruct(const Gains& gains, float strength, float* output, const Gains* echo) {
     for (int k=0; k<bins; ++k) {
         // Smooth isolated bins and give voiced decays a short release.
         float mask = .75f*gains[k] + .125f*(gains[std::max(0,k-1)] + gains[std::min(bins-1,k+1)]);
         lastMask[k] = std::max(.55f*lastMask[k], std::clamp(mask, .025f, 1.f));
         float gain = 1.f + strength*(lastMask[k]-1.f);
+        if (echo) gain *= (*echo)[k];
         auto &[real, imaginary] = coefficients[k];
         real *= gain;
         imaginary *= gain;

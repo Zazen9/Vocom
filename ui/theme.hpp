@@ -9,7 +9,7 @@ class QRect;
 
 namespace vocum {
 
-enum class Theme { Dark, RetroTerminal, Aero, Vapourwave };
+enum class Theme { Dark, RetroTerminal, Aero, Vapourwave, Archmage };
 
 struct ThemeColors {
     QColor ink, muted, focus;

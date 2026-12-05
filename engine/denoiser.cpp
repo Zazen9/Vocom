@@ -140,10 +140,10 @@ struct Denoiser::Impl {
 Denoiser::Denoiser() : impl(std::make_unique<Impl>()) { impl->initialize(); }
 Denoiser::~Denoiser() = default;
 std::string Denoiser::gpuName() const { return impl->deviceName; }
-void Denoiser::process(const float* input, float* output, float strength) {
+void Denoiser::process(const float* input, float* output, float strength, const Gains* echo) {
     impl->spectrum.analyze(input);
     impl->infer(impl->spectrum.observations);
-    impl->spectrum.reconstruct(impl->masks, std::clamp(strength, 0.f, 1.f), output);
+    impl->spectrum.reconstruct(impl->masks, std::clamp(strength, 0.f, 1.f), output, echo);
 }
 
 }

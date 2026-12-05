@@ -15,9 +15,9 @@ gui_sources = ui/main.cpp ui/autostart.cpp ui/loginportal.cpp ui/brandcredit.cpp
 gui_resources = $(BUILD)/qrc_vocum.cpp
 gui_moc = $(BUILD)/moc_loginportal.cpp
 engine_libs = Qt6Core libpipewire-0.3 gstreamer-fft-1.0
-engine_sources = service/main.cpp audio/routing.cpp engine/denoiser.cpp engine/spectrum.cpp
+engine_sources = service/main.cpp audio/routing.cpp engine/denoiser.cpp engine/echo.cpp engine/spectrum.cpp
 
-.PHONY: all install
+.PHONY: all install test
 all: $(BUILD)/vocum $(BUILD)/vocum-engine
 
 $(BUILD):
@@ -34,6 +34,13 @@ $(BUILD)/vocum: Makefile PKGBUILD $(gui_sources) $(gui_resources) $(gui_moc) ui/
 
 $(BUILD)/vocum-engine: $(engine_sources) audio/routing.hpp $(wildcard engine/*.hpp) | $(BUILD)
 	$(compile) $(shell $(PKG_CONFIG) --cflags $(engine_libs)) $(engine_sources) $(LDFLAGS) $(shell $(PKG_CONFIG) --libs $(engine_libs)) -ldl -pthread -o "$@"
+
+# The echo canceller runs on the CPU, so its room simulation needs no GPU or audio session.
+test: $(BUILD)/test-echo
+	"$(BUILD)/test-echo"
+
+$(BUILD)/test-echo: tests/echo.cpp engine/echo.cpp engine/spectrum.cpp engine/echo.hpp engine/spectrum.hpp | $(BUILD)
+	$(compile) $(shell $(PKG_CONFIG) --cflags gstreamer-fft-1.0) tests/echo.cpp engine/echo.cpp engine/spectrum.cpp $(LDFLAGS) $(shell $(PKG_CONFIG) --libs gstreamer-fft-1.0) -o "$@"
 
 install: all
 	install -Dm755 $(BUILD)/vocum "$(DESTDIR)$(PREFIX)/bin/vocum"
