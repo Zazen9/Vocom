@@ -10,6 +10,8 @@ We compared 34 Vocom source, build and interface-resource files, including the g
 
 ## Model and visual assets
 
+The Archmage banner was generated with OpenAI image generation using the original Vocom header as a reference. Its sapphire and teal V served as the reference for the transparent ribbon in the app. The launcher icon is a simplified SVG with a 512-pixel PNG export. The README previews show the Qt control panel and menu rendered offscreen with a sample microphone entry.
+
 The 1.0.0 repository header was generated for Vocom with OpenAI image generation. It depicts a magenta-to-orange ribbon folded into a V. The 1.0.1 control panel displays the V from the right half of that image alongside the cube and wordmark used by iruixos Theme Control and LinkWatch. The companion launcher mark was drawn as SVG and exported as a 512-pixel PNG. The code and text comparison above does not assess visual similarity or trademark availability.
 
 For the 1.0.2 panel, the built-in OpenAI image generator used the original repository header as a visual reference to create a standalone ribbon V. The app composites the PNG’s alpha channel over its own gradient.

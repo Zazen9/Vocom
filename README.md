@@ -6,7 +6,7 @@ Vocom turns your Linux microphone into **Vocom Microphone**, a filtered input fo
 
 [Install](#install) · [Set up your microphone](#set-up-your-microphone) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
 
-![Vocom control panel with an example USB microphone selected](resources/preview.png)
+![Vocom control panel in Archmage with an example USB microphone selected](resources/preview.png)
 
 ## Install
 
@@ -71,7 +71,7 @@ The builder uses Podman to download a Fedora environment matching your host rele
 
 **Hide to tray** keeps Vocom running on desktops with a system tray. **Stop filtering** or closing the window releases the microphone and GPU. Vocom remembers your input and suppression strength. Listening starts off each session.
 
-![Vocom tray menu](resources/preview-systemtray.png)
+![Vocom tray menu in Archmage](resources/preview-systemtray.png)
 
 ### Cancel speaker echo
 
@@ -88,9 +88,9 @@ Echo cancellation pauses while **Listen to filtered microphone** is checked. Tha
 
 Under **At login**, choose **Don’t start** (the default), **Open Vocom** to open the idle panel, or **Start filtering** to use your saved microphone and strength automatically. If the saved microphone takes time to appear, Vocom waits about 20 seconds before opening the panel for you to choose an input.
 
-The **Theme** selector offers **Dark**, **Retro Terminal**, **Aero**, **Vapourwave**, and **Archmage**. Archmage pairs sapphire panels with teal spellfire, a star field and a faint summoning circle. Its serif face uses EB Garamond when it is installed and falls back to Palatino or Noto Serif. You can switch while filtering, and Vocom remembers your choice. All five themes share the iruixos header with Vocom’s folded V. The footer shows the installed Vocom version. Click the animated **by iruixos** credit to open the project website. [iruixos](https://iruixos.com)
+The **Theme** selector offers **Dark**, **Retro Terminal**, **Aero**, **Vapourwave**, and **Archmage**. Archmage pairs sapphire panels with teal spellfire, a star field and a faint summoning circle. Its serif face uses EB Garamond when it is installed and falls back to Palatino or Noto Serif. You can switch while filtering, and Vocom remembers your choice. All five themes share a sapphire and teal header with Vocom’s folded V. The footer shows the installed Vocom version. Click the animated **by iruixos** credit to open the project website. [iruixos](https://iruixos.com)
 
-![Vocom in Retro Terminal, Aero, Vapourwave and Archmage](resources/preview-themes.png)
+![Vocom in Dark, Retro Terminal, Aero and Vapourwave](resources/preview-themes.png)
 
 ## What the filter handles
 

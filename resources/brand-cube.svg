@@ -2,7 +2,7 @@
   <title>iruixos ix cube</title>
   <defs>
     <linearGradient id="ink" x1="4" y1="18" x2="60" y2="41" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f527a5"/><stop offset=".5" stop-color="#fb4a79"/><stop offset="1" stop-color="#ff923e"/>
+      <stop stop-color="#729aff"/><stop offset=".5" stop-color="#4dcdf2"/><stop offset="1" stop-color="#74f9dc"/>
     </linearGradient>
   </defs>
   <g fill="url(#ink)">

@@ -15,7 +15,6 @@ protected:
     void paintEvent(QPaintEvent *) override;
 
 private:
-    const QString titleFamily_;
     QSvgRenderer cube_;
     QSvgRenderer wordmark_;
     QIcon ribbon_;

@@ -136,7 +136,6 @@ public:
     explicit VocomWindow(const QIcon &icon, bool loginFilter = false) : loginPending_(loginFilter) {
         theme_ = vocom::themeFromSlug(settings_.value("theme").toString());
         setObjectName("vocomWindow");
-        // Capture the desktop typeface for the shared brand title before theming the controls.
         banner_ = new vocom::BrandHeader(this);
         vocom::applyTheme(theme_);
         setWindowTitle("Vocom");
