@@ -18,13 +18,22 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <poll.h>
 #include <stdexcept>
 #include <thread>
 #include <unistd.h>
 
+extern "C" {
+struct SpeechGate;
+SpeechGate* vocum_gate_new();
+void vocum_gate_process(SpeechGate*, const float* input, float* output, float strength);
+void vocum_gate_free(SpeechGate*);
+}
+
 namespace {
-constexpr int hop = 480;
+using vocum::hop;
+static_assert(hop == 480); // Rust speech gate frame size
 std::atomic_bool stopping{false};
 static_assert(std::atomic_bool::is_always_lock_free);
 
@@ -108,6 +117,8 @@ void stream(const QString& source, int initialStrength, bool initialEcho) {
     vocum::Denoiser denoiser;
     if (stopping.load()) return;
     const QString gpu = QString::fromStdString(denoiser.gpuName());
+    std::unique_ptr<SpeechGate, decltype(&vocum_gate_free)> gate(vocum_gate_new(), vocum_gate_free);
+    if (!gate) throw std::runtime_error("Could not load the embedded Silero VAD weights.");
     // The echo canceller runs on the CPU ahead of the network, which then
     // tracks noise in the microphone signal without the speaker output.
     vocum::EchoCanceller echo;
@@ -118,10 +129,10 @@ void stream(const QString& source, int initialStrength, bool initialEcho) {
         const float amount = strength.load(std::memory_order_relaxed) / 100.0f;
         if (playback) {
             echo.process(in, playback, cancelled.data());
-            denoiser.process(cancelled.data(), out, amount, &echo.suppression);
-        } else {
-            denoiser.process(in, out, amount);
         }
+        const float* mic = playback ? cancelled.data() : in;
+        denoiser.process(mic, out, amount, playback ? &echo.suppression : nullptr);
+        vocum_gate_process(gate.get(), mic, out, amount);
         for (int i = 0; i < hop; ++i) {
             peakIn = std::max(peakIn, std::abs(in[i]));
             peakOut = std::max(peakOut, std::abs(out[i]));

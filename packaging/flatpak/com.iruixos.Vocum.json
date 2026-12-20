@@ -3,6 +3,8 @@
     "runtime": "org.kde.Platform",
     "runtime-version": "6.11",
     "sdk": "org.kde.Sdk",
+    "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
+    "build-options": {"append-path": "/usr/lib/sdk/rust-stable/bin"},
     "command": "vocum",
     "finish-args": [
         "--share=ipc",

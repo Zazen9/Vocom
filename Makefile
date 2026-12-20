@@ -1,3 +1,4 @@
+RUSTC ?= rustc
 CXX ?= c++
 CXXFLAGS ?= -O2
 PKG_CONFIG ?= pkg-config
@@ -17,6 +18,9 @@ gui_moc = $(BUILD)/moc_loginportal.cpp
 engine_libs = Qt6Core libpipewire-0.3 gstreamer-fft-1.0
 engine_sources = service/main.cpp audio/routing.cpp engine/denoiser.cpp engine/echo.cpp engine/spectrum.cpp
 
+gate_sources = $(wildcard engine/speech-gate/src/*.rs) engine/speech-gate/silero.bin
+gate_compile = $(RUSTC) --edition=2024 -O --crate-name vocum_gate engine/speech-gate/src/lib.rs
+
 .PHONY: all install test
 all: $(BUILD)/vocum $(BUILD)/vocum-engine
 
@@ -32,12 +36,19 @@ $(gui_moc): ui/loginportal.hpp | $(BUILD)
 $(BUILD)/vocum: Makefile PKGBUILD $(gui_sources) $(gui_resources) $(gui_moc) ui/autostart.hpp ui/brandcredit.hpp ui/brandheader.hpp ui/instance.hpp ui/theme.hpp | $(BUILD)
 	$(compile) -DVOCUM_VERSION='"$(VOCUM_VERSION)"' -DVOCUM_ENGINE_RELATIVE_PATH='"$(engine_relative_path)"' $(shell $(PKG_CONFIG) --cflags $(gui_libs)) -I"$(KF6_INCLUDEDIR)/KDBusAddons" $(gui_sources) "$(gui_resources)" "$(gui_moc)" $(LDFLAGS) $(shell $(PKG_CONFIG) --libs $(gui_libs)) -lKF6DBusAddons -o "$@"
 
-$(BUILD)/vocum-engine: $(engine_sources) audio/routing.hpp $(wildcard engine/*.hpp) | $(BUILD)
-	$(compile) $(shell $(PKG_CONFIG) --cflags $(engine_libs)) $(engine_sources) $(LDFLAGS) $(shell $(PKG_CONFIG) --libs $(engine_libs)) -ldl -pthread -o "$@"
+$(BUILD)/libvocum_gate.a: $(gate_sources) | $(BUILD)
+	$(gate_compile) --crate-type staticlib -C panic=abort -o "$@"
+
+$(BUILD)/vocum-engine: $(BUILD)/libvocum_gate.a $(engine_sources) audio/routing.hpp $(wildcard engine/*.hpp) | $(BUILD)
+	$(compile) $(shell $(PKG_CONFIG) --cflags $(engine_libs)) $(engine_sources) "$(BUILD)/libvocum_gate.a" $(LDFLAGS) $(shell $(PKG_CONFIG) --libs $(engine_libs)) -ldl -pthread -o "$@"
 
 # The echo canceller runs on the CPU, so its room simulation needs no GPU or audio session.
-test: $(BUILD)/test-echo
+test: $(BUILD)/test-echo $(BUILD)/test-gate
 	"$(BUILD)/test-echo"
+	"$(BUILD)/test-gate"
+
+$(BUILD)/test-gate: $(gate_sources) | $(BUILD)
+	$(gate_compile) --test -o "$@"
 
 $(BUILD)/test-echo: tests/echo.cpp engine/echo.cpp engine/spectrum.cpp engine/echo.hpp engine/spectrum.hpp | $(BUILD)
 	$(compile) $(shell $(PKG_CONFIG) --cflags gstreamer-fft-1.0) tests/echo.cpp engine/echo.cpp engine/spectrum.cpp $(LDFLAGS) $(shell $(PKG_CONFIG) --libs gstreamer-fft-1.0) -o "$@"
@@ -51,6 +62,6 @@ install: all
 	install -Dm644 -t "$(DESTDIR)$(PREFIX)/share/doc/vocum" RELEASE_NOTES_*.md
 	install -Dm644 -t "$(DESTDIR)$(PREFIX)/share/doc/vocum/resources" resources/vocum-header.png resources/preview.png
 	install -Dm644 PROVENANCE.md "$(DESTDIR)$(PREFIX)/share/doc/vocum/PROVENANCE.md"
-	install -Dm644 -t "$(DESTDIR)$(PREFIX)/share/licenses/vocum" LICENSE THIRD-PARTY.md COPYING.LGPL-3.0 COPYING.GPL-3.0 resources/PipeWire-COPYING resources/FFTW-header-COPYING
+	install -Dm644 -t "$(DESTDIR)$(PREFIX)/share/licenses/vocum" LICENSE engine/speech-gate/*-LICENSE THIRD-PARTY.md COPYING.LGPL-3.0 COPYING.GPL-3.0 resources/PipeWire-COPYING resources/FFTW-header-COPYING
 	ln -sf ../../licenses/vocum/LICENSE ../../licenses/vocum/THIRD-PARTY.md "$(DESTDIR)$(PREFIX)/share/doc/vocum/"
 	install -Dm644 engine/MODEL.md "$(DESTDIR)$(PREFIX)/share/doc/vocum/engine/MODEL.md"

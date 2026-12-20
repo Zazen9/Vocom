@@ -6,7 +6,7 @@ arch=('x86_64')
 license=('MIT')
 depends=('qt6-base' 'qt6-svg' 'kdbusaddons' 'kwindowsystem' 'gst-plugins-base-libs' 'pipewire' 'pipewire-audio' 'wireplumber' 'nvidia-utils')
 optdepends=('pipewire-pulse: use the virtual microphone in PulseAudio applications')
-makedepends=('pkgconf' 'gcc' 'make')
+makedepends=('pkgconf' 'gcc' 'rust' 'make')
 source=('vocum-src.tar')
 # build.sh fills in the checksum of the self-contained local sources.
 sha256sums=('SKIP')

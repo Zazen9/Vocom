@@ -4,6 +4,12 @@ Vocum processes local mono speech at 48 kHz with 480-sample hops and a 960-sampl
 
 The kernel and its weights are embedded in the service. Startup checks 481 GPU predictions against the same network evaluated on the CPU. Live inference requires a working CUDA device. The CPU reference executable below is a development tool.
 
+## Live speech gate
+
+The live service also runs Accordance’s Rust Silero VAD on the microphone after optional echo cancellation and before spectral suppression. Only the detector downsamples to 16 kHz. It updates the speech probability every 512 samples (32 ms). Vocum passes audio until the first prediction, since it has no RNNoise startup detector.
+
+A probability of 0.30 opens the gate. While open, 0.25 renews the 200 ms hold. Gain rises over 2 ms and falls over 80 ms. At full suppression the closed gate mutes the denoised output. At lower settings it passes the remaining fraction of the signal. One additional hop of lookahead brings the total algorithmic delay to 20 ms. The CUDA check and the spectral model measurements below exclude the gate.
+
 ## Training data and limitations
 
 The included weights were trained specifically for Vocum. The deterministic mixture generator uses 12 English sentences, six eSpeak NG accents, ten voice variants, randomized speed and pitch, short simulated reflections, and aspiration augmentation. It generated 140 utterance mixtures and sampled 2,074,449 time-frequency observations. Noise sources included spectrally tilted broadband noise, harmonic motors, resonant clicks and band-limited air noise. The learning target was the ratio of clean speech power to total clean-plus-noise power. Training used float32 Adam for 5,500 updates with a batch of 768 observations. The trainer contains the sentence list, seed, feature sampling and optimizer settings.

@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          pacman -Syu --noconfirm --needed base-devel pkgconf qt6-base qt6-svg \
+          pacman -Syu --noconfirm --needed base-devel rust pkgconf qt6-base qt6-svg \
             kdbusaddons kwindowsystem gst-plugins-base-libs pipewire
 
       - uses: actions/checkout@v4
@@ -22,5 +22,5 @@ jobs:
       - name: Build the panel and audio engine
         run: make -j"$(nproc)"
 
-      - name: Test the echo canceller
+      - name: Test the echo canceller and speech gate
         run: make test

@@ -8,6 +8,7 @@ Source0:        %{name}-%{version}.tar.gz
 ExclusiveArch:  x86_64
 
 BuildRequires:  gcc-c++
+BuildRequires:  rust >= 1.85
 BuildRequires:  make
 BuildRequires:  pkgconf-pkg-config
 BuildRequires:  desktop-file-utils

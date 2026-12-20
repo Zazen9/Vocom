@@ -2,7 +2,7 @@
 
 # Vocum
 
-Vocum turns a physical microphone into **Vocum Microphone**, a noise-filtered input for calls, recording, and streaming on Linux. A small speech model runs on your NVIDIA GPU. Optional echo cancellation stops call audio from your speakers bleeding back into the microphone. Audio stays on your machine, and the model ships with the app. 
+Vocum turns a physical microphone into **Vocum Microphone**, a noise-filtered input for calls, recording, and streaming on Linux. A denoiser runs on your NVIDIA GPU, and Silero VAD detects speech on the CPU. Optional echo cancellation stops call audio from your speakers bleeding back into the microphone. Audio stays on your machine, and both models ship with the app.
 
 ![Control panel screenshot](resources/preview.png)
 
@@ -88,6 +88,8 @@ The **Theme** selector offers **Dark**, **Retro Terminal**, **Aero**, **Vapourwa
 
 ## What the filter handles
 
+**Noise suppression** controls both denoising and the speech gate. At 100%, the gate fades to silence between phrases. Lower the slider if quiet words get cut off. At 0%, both effects are bypassed while echo cancellation remains independently selectable. The gate adds 10 ms of lookahead at every setting.
+
 Vocum’s 1,089-parameter spectral-mask network estimates how much speech to preserve in each frequency bin. It processes mono audio at 48 kHz in 10 ms steps. It was trained on synthetic English speech mixed with fan noise, hiss, motor hum, and clicks. Competing speakers and music can still come through. Sound from your own speakers is better handled by **Cancel speaker echo**, which runs before the model. The model notes include recorded-speech measurements, training inputs, and commands to reproduce the weights. [Model notes](engine/MODEL.md)
 
 ## Troubleshooting
@@ -101,7 +103,7 @@ Vocum’s 1,089-parameter spectral-mask network estimates how much speech to pre
 
 ## Build from source
 
-The build uses a C++20 compiler, Make, pkg-config, Qt 6, KDE Frameworks 6 (KDBusAddons and KWindowSystem), PipeWire, and GStreamer FFT. On CachyOS, install `base-devel` and the dependencies in `PKGBUILD`. Then build and run the panel from the project directory.
+The build uses a C++20 compiler, Rust 1.85 or newer (rustc only), Make, pkg-config, Qt 6, KDE Frameworks 6 (KDBusAddons and KWindowSystem), PipeWire, and GStreamer FFT. On CachyOS, install `base-devel` and the dependencies in `PKGBUILD`. Then build and run the panel from the project directory.
 
 ```sh
 make -j2
