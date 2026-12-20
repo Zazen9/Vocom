@@ -5,7 +5,7 @@ project=$PWD
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 tar --exclude=__pycache__ --transform='flags=r;s,^,vocum/,' \
-    -cf "$staging/vocum-src.tar" audio engine packaging resources service ui Makefile build.sh PKGBUILD \
+    -cf "$staging/vocum-src.tar" audio engine packaging resources service tests ui Makefile build.sh PKGBUILD \
         README.md RELEASE_NOTES_*.md PROVENANCE.md LICENSE THIRD-PARTY.md COPYING.LGPL-3.0 COPYING.GPL-3.0
 digest=$(sha256sum "$staging/vocum-src.tar" | cut -d' ' -f1)
 sed "s/^sha256sums=.*/sha256sums=('$digest')/" PKGBUILD > "$staging/PKGBUILD"

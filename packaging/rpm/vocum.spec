@@ -27,7 +27,7 @@ Requires:       wireplumber
 
 %description
 Vocum filters microphone noise on an NVIDIA GPU and publishes the result as a
-PipeWire microphone. The desktop control panel supports live monitoring, four
+PipeWire microphone. The desktop control panel supports live monitoring, five
 themes and per-user login startup. Filtering uses the CUDA driver provided by
 the host's NVIDIA installation.
 

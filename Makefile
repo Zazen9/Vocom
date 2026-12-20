@@ -21,7 +21,7 @@ engine_sources = service/main.cpp audio/routing.cpp engine/denoiser.cpp engine/e
 gate_sources = $(wildcard engine/speech-gate/src/*.rs) engine/speech-gate/silero.bin
 gate_compile = $(RUSTC) --edition=2024 -O --crate-name vocum_gate engine/speech-gate/src/lib.rs
 
-.PHONY: all install test
+.PHONY: all install test test-recordings
 all: $(BUILD)/vocum $(BUILD)/vocum-engine
 
 $(BUILD):
@@ -49,6 +49,13 @@ test: $(BUILD)/test-echo $(BUILD)/test-gate
 
 $(BUILD)/test-gate: $(gate_sources) | $(BUILD)
 	$(gate_compile) --test -o "$@"
+
+# Optional release check using Python and the system's alsa-utils WAV files.
+test-recordings: $(BUILD)/libvocum_gate.so
+	python3 tests/recordings.py "$<"
+
+$(BUILD)/libvocum_gate.so: $(gate_sources) | $(BUILD)
+	$(gate_compile) --crate-type cdylib -C panic=abort -o "$@"
 
 $(BUILD)/test-echo: tests/echo.cpp engine/echo.cpp engine/spectrum.cpp engine/echo.hpp engine/spectrum.hpp | $(BUILD)
 	$(compile) $(shell $(PKG_CONFIG) --cflags gstreamer-fft-1.0) tests/echo.cpp engine/echo.cpp engine/spectrum.cpp $(LDFLAGS) $(shell $(PKG_CONFIG) --libs gstreamer-fft-1.0) -o "$@"

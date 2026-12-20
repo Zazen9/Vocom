@@ -15,7 +15,7 @@ jobs:
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm --needed base-devel rust pkgconf qt6-base qt6-svg \
-            kdbusaddons kwindowsystem gst-plugins-base-libs pipewire
+            kdbusaddons kwindowsystem gst-plugins-base-libs pipewire python alsa-utils
 
       - uses: actions/checkout@v4
 
@@ -23,4 +23,7 @@ jobs:
         run: make -j"$(nproc)"
 
       - name: Test the echo canceller and speech gate
-        run: make test
+        run: make test test-recordings
+
+      - name: Verify staged install and RPM source archive
+        run: ./tests/packaging.sh
