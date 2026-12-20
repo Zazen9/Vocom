@@ -96,7 +96,11 @@ def build(args):
         subprocess.run(["mksquashfs", str(appdir), str(payload), "-noappend", "-no-xattrs", "-all-root",
                         "-no-progress", "-comp", "zstd", "-processors", "2"], check=True)
         architecture = "x86_64" + (f"-v{baseline}" if baseline > 1 else "")
-        target = target_dir / f"Vocom-1.1.0-{architecture}.AppImage"
+        # Use the version compiled into the panel for local and tagged builds.
+        version = subprocess.check_output([prefix / "bin/vocom", "--version"], text=True).strip()
+        if not re.fullmatch(r"Vocom [0-9][A-Za-z0-9.+_-]*", version):
+            raise SystemExit(f"Unexpected panel version: {version!r}")
+        target = target_dir / f"{version.replace(' ', '-')}-{architecture}.AppImage"
         with tempfile.NamedTemporaryFile(dir=target_dir, prefix=".vocom-", delete=False) as handle:
             staging = Path(handle.name)
         try:

@@ -1,0 +1,90 @@
+name: AppImage
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build dependencies
+        run: |
+          # The minimal image omits docs. Restore license symlink targets
+          # for preinstalled packages such as systemd and xz.
+          sed -i '/^NoExtract.*usr\/share\/doc/d' /etc/pacman.conf
+          mapfile -t restore < <(find /usr/share/licenses -xtype l -exec pacman -Qqo {} + | sort -u)
+          pacman -Syu --noconfirm "${restore[@]}" licenses base-devel rust pkgconf qt6-base qt6-svg \
+            kdbusaddons kwindowsystem gst-plugins-base-libs pipewire python alsa-utils \
+            squashfs-tools curl git
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use the release tag as the app version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=${TAG#v}
+          if [[ ! "$version" =~ ^[0-9][A-Za-z0-9.+_-]*$ ]]; then
+            echo "Expected a numeric release tag such as v1.2.0 or 1.2.0-rc.1" >&2
+            exit 1
+          fi
+          echo "VOCOM_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Download and verify the AppImage runtime
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o runtime-x86_64 \
+            https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+          # Runtime fedfad5 matches packaging/appimage/runtime-licenses.
+          echo '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime-x86_64' | sha256sum -c -
+          chmod +x runtime-x86_64
+
+      - name: Test the audio engine
+        run: make -j2 test test-recordings
+
+      - name: Build and verify the AppImage
+        run: |
+          ./packaging/appimage/build.py --runtime ./runtime-x86_64 --output-dir dist
+          cd dist
+          image=(Vocom-*.AppImage)
+          version=${VOCOM_VERSION:-$(sed -n 's/^pkgver=//p' ../PKGBUILD)}
+          "./${image[0]}" --appimage-extract-and-run --version | grep -Fx "Vocom $version"
+          sha256sum "${image[0]}" > "${image[0]}.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vocom-AppImage
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vocom-AppImage
+          path: dist
+      - name: Attach AppImage and checksum to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd dist
+          sha256sum -c Vocom-*.AppImage.sha256
+          gh release upload "$TAG" Vocom-*.AppImage Vocom-*.AppImage.sha256 --repo "$GITHUB_REPOSITORY" --clobber

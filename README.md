@@ -31,12 +31,13 @@ Vocom connects to your desktop’s PipeWire socket to read your selected input a
 
 ### AppImage
 
-The AppImage requires an **x86-64-v4 CPU** and **glibc 2.43 or later**. Check glibc with `getconf GNU_LIBC_VERSION`. Save the file in the directory where you intend to keep it, then run it from there.
+Download the AppImage and its matching `.sha256` file from [GitHub Releases](https://github.com/Zazen9/Vocom/releases). Save both in the same directory. A filename ending in `-v4.AppImage` requires an x86-64-v4 CPU. The tested Arch and CachyOS builds require glibc 2.43 or later. Check your version with `getconf GNU_LIBC_VERSION`.
 
 ```sh
-chmod +x ./Vocom-1.1.0-x86_64-v4.AppImage
-./Vocom-1.1.0-x86_64-v4.AppImage --check
-./Vocom-1.1.0-x86_64-v4.AppImage
+sha256sum -c Vocom-1.1.0-x86_64.AppImage.sha256
+chmod +x ./Vocom-1.1.0-x86_64.AppImage
+./Vocom-1.1.0-x86_64.AppImage --check
+./Vocom-1.1.0-x86_64.AppImage
 ```
 
 For microphone discovery, append `--list-inputs`. On a desktop without FUSE, add `--appimage-extract-and-run` before any Vocom arguments. **At login** saves the absolute AppImage path and remembers whether to use extraction. If you move the file, launch it from its new home and turn **At login** off and back on. When switching package formats, turn off **At login** in the previous copy before enabling it in the new one.
@@ -117,6 +118,12 @@ make -j2
 ```
 
 Run `./build.sh` as a regular user to create a CachyOS binary package and matching source package. The Bazzite build script produces a binary RPM and source RPM. Normal builds use the checked-in model weights and CUDA kernel. The model notes include instructions for retraining and rebuilding the kernel.
+
+### Publish an AppImage
+
+Publish a GitHub Release or prerelease from a tag such as `v1.2.0` or `1.2.0-rc.1` that contains the [AppImage workflow](https://github.com/Zazen9/Vocom/blob/main/.github/workflows/appimage.yml). The workflow removes the leading `v`, builds that version on Arch Linux, runs the audio tests and launches the bundle without FUSE. It attaches the AppImage and SHA-256 checksum to the release. Rerunning the workflow replaces assets with the same filenames.
+
+For a test build, select **Actions → AppImage → Run workflow**. Download **Vocom-AppImage** from the run. Manual builds use the version in `PKGBUILD` and leave releases untouched.
 
 ### Rebuild the portable packages
 
