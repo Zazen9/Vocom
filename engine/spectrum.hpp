@@ -1,12 +1,12 @@
 #pragma once
 #include <array>
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
 #include <fftw3.h>
 #else
 #include <gst/fft/gstfftf32.h>
 #endif
 
-namespace vocum {
+namespace vocom {
 constexpr int hop = 480;
 constexpr int windowSize = hop * 2;
 constexpr int bins = hop + 1;
@@ -28,7 +28,7 @@ public:
 
 private:
     std::array<float, windowSize> frame{}, signal{}, window{};
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
     using ComplexBin = fftwf_complex;
     using Plan = fftwf_plan;
 #else

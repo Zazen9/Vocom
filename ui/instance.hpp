@@ -3,7 +3,7 @@
 class KDBusService;
 class QWidget;
 
-namespace vocum {
+namespace vocom {
 
 KDBusService *claimGuiInstance();
 void connectGuiActivation(KDBusService *service, QWidget &panel);

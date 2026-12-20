@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace vocum {
+namespace vocom {
 namespace {
 
 // Load the system's 64-bit CUDA driver at runtime so the panel can launch independently.

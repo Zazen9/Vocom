@@ -13,13 +13,13 @@
 #include <optional>
 #include <stdexcept>
 
-namespace vocum {
+namespace vocom {
 namespace {
 
 constexpr size_t frame_size = 480;
 constexpr size_t queue_capacity = 8192;
-constexpr char source_name[] = "vocum.microphone";
-constexpr char capture_name[] = "vocum.capture";
+constexpr char source_name[] = "vocom.microphone";
+constexpr char capture_name[] = "vocom.capture";
 using Clock = std::chrono::steady_clock;
 
 void check(int result, const char* action) {
@@ -161,11 +161,11 @@ public:
     void open() {
         static std::once_flag initialized;
         std::call_once(initialized, [] { pw_init(nullptr, nullptr); });
-        loop = pw_thread_loop_new("vocum-pipewire", nullptr);
+        loop = pw_thread_loop_new("vocom-pipewire", nullptr);
         if (!loop) throw std::runtime_error("Could not create the PipeWire event loop.");
         context = pw_context_new(pw_thread_loop_get_loop(loop), nullptr, 0);
         if (!context) throw std::runtime_error("Could not initialize the PipeWire client.");
-        core = pw_context_connect(context, pw_properties_new(PW_KEY_APP_NAME, "Vocum", nullptr), 0);
+        core = pw_context_connect(context, pw_properties_new(PW_KEY_APP_NAME, "Vocom", nullptr), 0);
         if (!core)
             throw std::runtime_error(std::string("Cannot connect to PipeWire. Check your user audio session: ") +
                                      std::strerror(errno));
@@ -208,7 +208,7 @@ public:
 
     void connect_audio(const std::string& id) {
         if (source_exists)
-            throw std::runtime_error("Vocum Microphone already exists. Stop the other Vocum session first.");
+            throw std::runtime_error("Vocom Microphone already exists. Stop the other Vocom session first.");
         auto found = std::find_if(inputs.begin(), inputs.end(),
                                   [&](const auto& item) { return item.second.device.id == id; });
         if (found == inputs.end()) throw std::runtime_error("The selected microphone is unavailable. Refresh the inputs.");
@@ -216,20 +216,20 @@ public:
         // Pin capture to this device instance, even if its name is reused on hotplug.
         const auto& serial = found->second.serial;
         auto* capture_props = pw_properties_new(
-            PW_KEY_NODE_NAME, capture_name, PW_KEY_MEDIA_NAME, "Vocum capture",
+            PW_KEY_NODE_NAME, capture_name, PW_KEY_MEDIA_NAME, "Vocom capture",
             PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_ROLE, "Communication",
             PW_KEY_TARGET_OBJECT, serial.empty() ? id.c_str() : serial.c_str(),
             "node.dont-fallback", "true", "node.dont-move", "true", PW_KEY_NODE_DONT_RECONNECT, "true",
-            PW_KEY_NODE_GROUP, "vocum.processing", PW_KEY_NODE_LATENCY, "480/48000", nullptr);
-        add_stream(capture, capture_hook, capture_events, "Vocum capture", capture_props, PW_DIRECTION_INPUT,
+            PW_KEY_NODE_GROUP, "vocom.processing", PW_KEY_NODE_LATENCY, "480/48000", nullptr);
+        add_stream(capture, capture_hook, capture_events, "Vocom capture", capture_props, PW_DIRECTION_INPUT,
                    PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_DONT_RECONNECT);
         auto* source_props = pw_properties_new(
-            PW_KEY_NODE_NAME, source_name, PW_KEY_NODE_DESCRIPTION, "Vocum Microphone",
+            PW_KEY_NODE_NAME, source_name, PW_KEY_NODE_DESCRIPTION, "Vocom Microphone",
             PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture", PW_KEY_MEDIA_CLASS, "Audio/Source",
             PW_KEY_NODE_VIRTUAL, "true", PW_KEY_OBJECT_LINGER, "false",
-            PW_KEY_PRIORITY_SESSION, "-1", PW_KEY_NODE_GROUP, "vocum.processing",
+            PW_KEY_PRIORITY_SESSION, "-1", PW_KEY_NODE_GROUP, "vocom.processing",
             PW_KEY_NODE_LATENCY, "480/48000", nullptr);
-        add_stream(output.stream, output_hook, output_events, "Vocum Microphone", source_props, PW_DIRECTION_OUTPUT, 0);
+        add_stream(output.stream, output_hook, output_events, "Vocom Microphone", source_props, PW_DIRECTION_OUTPUT, 0);
     }
 
     bool initialized_audio() const {
@@ -262,13 +262,13 @@ public:
         }
         if (request == MonitorControl::Request::Enable && !monitor.stream) {
             auto* props = pw_properties_new(
-                PW_KEY_NODE_NAME, "vocum.monitor", PW_KEY_MEDIA_NAME, "Vocum monitor",
+                PW_KEY_NODE_NAME, "vocom.monitor", PW_KEY_MEDIA_NAME, "Vocom monitor",
                 PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Playback",
                 PW_KEY_MEDIA_CLASS, "Stream/Output/Audio", PW_KEY_NODE_LATENCY, "480/48000",
-                PW_KEY_NODE_GROUP, "vocum.processing", PW_KEY_NODE_DONT_RECONNECT, "true", nullptr);
+                PW_KEY_NODE_GROUP, "vocom.processing", PW_KEY_NODE_DONT_RECONNECT, "true", nullptr);
             monitor_wait_start = Clock::now();
             try {
-                add_stream(monitor.stream, monitor_hook, monitor_events, "Vocum monitor", props,
+                add_stream(monitor.stream, monitor_hook, monitor_events, "Vocom monitor", props,
                            PW_DIRECTION_OUTPUT, PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_DONT_RECONNECT);
             } catch (const std::runtime_error& e) {
                 close_monitor();
@@ -311,12 +311,12 @@ public:
         if (Clock::now() < reference_retry) return;
         // Follow the default output, and stay passive so an idle sink can suspend.
         auto* props = pw_properties_new(
-            PW_KEY_NODE_NAME, "vocum.echo-reference", PW_KEY_MEDIA_NAME, "Vocum echo reference",
+            PW_KEY_NODE_NAME, "vocom.echo-reference", PW_KEY_MEDIA_NAME, "Vocom echo reference",
             PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Capture",
             PW_KEY_STREAM_CAPTURE_SINK, "true", PW_KEY_NODE_PASSIVE, "true",
-            PW_KEY_NODE_GROUP, "vocum.processing", PW_KEY_NODE_LATENCY, "480/48000", nullptr);
+            PW_KEY_NODE_GROUP, "vocom.processing", PW_KEY_NODE_LATENCY, "480/48000", nullptr);
         try {
-            add_stream(reference, reference_hook, reference_events, "Vocum echo reference", props,
+            add_stream(reference, reference_hook, reference_events, "Vocom echo reference", props,
                        PW_DIRECTION_INPUT, PW_STREAM_FLAG_AUTOCONNECT);
         } catch (const std::runtime_error&) {
             close_reference();
@@ -530,4 +530,4 @@ void run_audio(const std::string& input_id, const std::function<void(const float
     }
 }
 
-} // namespace vocum
+} // namespace vocom

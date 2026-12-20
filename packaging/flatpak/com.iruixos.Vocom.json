@@ -1,11 +1,11 @@
 {
-    "id": "com.iruixos.Vocum",
+    "id": "com.iruixos.Vocom",
     "runtime": "org.kde.Platform",
     "runtime-version": "6.11",
     "sdk": "org.kde.Sdk",
     "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
     "build-options": {"append-path": "/usr/lib/sdk/rust-stable/bin"},
-    "command": "vocum",
+    "command": "vocom",
     "finish-args": [
         "--share=ipc",
         "--socket=wayland",
@@ -16,7 +16,7 @@
     ],
     "modules": [
         {
-            "name": "vocum",
+            "name": "vocom",
             "only-arches": ["x86_64"],
             "buildsystem": "simple",
             "build-commands": [

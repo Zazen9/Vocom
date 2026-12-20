@@ -1,4 +1,4 @@
-"""Stage the native client dependencies used by Vocum portable packages on Arch/CachyOS."""
+"""Stage the native client dependencies used by Vocom portable packages on Arch/CachyOS."""
 import os
 from pathlib import Path
 import re
@@ -34,7 +34,7 @@ def copy(source, dest):
 
 def bundle_libraries(prefix):
     libdir = prefix / "lib"
-    seeds = [prefix / "bin/vocum", libdir / "vocum/vocum-engine"]
+    seeds = [prefix / "bin/vocom", libdir / "vocom/vocom-engine"]
     inputs = set()
     plugins = (
         (Path(output("qmake6", "-query", "QT_INSTALL_PLUGINS")), "qt6/plugins", QT_PLUGINS),
@@ -72,7 +72,7 @@ def bundle_libraries(prefix):
 
 def write_notices(prefix, inputs):
     shared = prefix / "share"
-    docs = shared / "doc/vocum"
+    docs = shared / "doc/vocom"
     licenses = shared / "licenses"
     copy(Path(__file__).with_name("KissFFT-COPYING"), licenses / "gst-plugins-base-libs/KissFFT-COPYING")
     packages = set(output("pacman", "-Qqo", *sorted(inputs)).splitlines())

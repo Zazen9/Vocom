@@ -17,7 +17,7 @@
 #include <QAccessibilityHints>
 #endif
 
-namespace vocum {
+namespace vocom {
 namespace {
 
 constexpr int cubeSize = 28;

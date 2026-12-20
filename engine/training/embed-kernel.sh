@@ -7,7 +7,7 @@ clang++ -x cuda --cuda-device-only --cuda-gpu-arch=sm_52 -nocudainc -nocudalib \
     -std=c++17 -O2 -S mask.cu -o "$assembly"
 {
     echo '// Generated from mask.cu and weights.hpp with Clang/NVPTX.'
-    echo 'static constexpr char spectralMaskPtx[] = R"vocum('
+    echo 'static constexpr char spectralMaskPtx[] = R"vocom('
     cat "$assembly"
-    echo ')vocum";'
+    echo ')vocom";'
 } > kernel.hpp

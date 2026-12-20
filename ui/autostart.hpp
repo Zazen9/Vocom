@@ -5,12 +5,12 @@
 
 class QObject;
 
-namespace vocum {
+namespace vocom {
 
 enum class LoginMode { Off, Open, Filter };
 
-inline constexpr char flatpakId[] = "com.iruixos.Vocum";
-bool inVocumFlatpak();
+inline constexpr char flatpakId[] = "com.iruixos.Vocom";
+bool inVocomFlatpak();
 LoginMode loginMode();
 void requestLoginMode(LoginMode mode, QObject *parent, std::function<void(QString)> finished);
 

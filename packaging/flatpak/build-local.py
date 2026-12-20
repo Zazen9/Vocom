@@ -40,15 +40,15 @@ def write_bundle_catalog(files, app_id):
 
 
 def build(output_dir, icon_validator_flags):
-    app_id = "com.iruixos.Vocum"
+    app_id = "com.iruixos.Vocom"
     runtime = "org.freedesktop.Platform"
     manifest = json.loads((HERE / f"{app_id}.json").read_text())
     output_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="vocum-flatpak-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="vocom-flatpak-") as temporary:
         work = Path(temporary)
         stage = work / "bundle"
         files = stage / "files"
-        private = "/app/lib/vocum-private"
+        private = "/app/lib/vocom-private"
         run("flatpak", "build-init", "--arch=x86_64", stage, app_id, runtime, runtime, "25.08")
         run("make", "-j2", f"BUILD={work / 'compile'}", "PREFIX=/app", f"DESTDIR={stage}",
             "CXXFLAGS=-O2 -march=x86-64 -mtune=generic",
@@ -62,12 +62,12 @@ def build(output_dir, icon_validator_flags):
         write_bundle_catalog(files, app_id)
         inputs = bundle_libraries(files)
         library_dir = files / "lib"
-        private_dir = library_dir / "vocum-private"
+        private_dir = library_dir / "vocom-private"
         private_dir.mkdir()
         for item in list(library_dir.iterdir()):
-            if item.name not in {"vocum-private", "vocum"}:
+            if item.name not in {"vocom-private", "vocom"}:
                 item.rename(private_dir / item.name)
-        # Keep this libc and interpreter private to the two Vocum executables.
+        # Keep this libc and interpreter private to the two Vocom executables.
         # The runtime's ld.so cache continues to supply the NVIDIA driver extension.
         for soname in ("ld-linux-x86-64.so.2", "libc.so.6", "libm.so.6", "libpthread.so.0",
                        "libdl.so.2", "librt.so.1", "libresolv.so.2", "libutil.so.1",
@@ -77,8 +77,8 @@ def build(output_dir, icon_validator_flags):
                 copy(source, private_dir / soname)
                 inputs.add(source.resolve())
         tier = write_notices(files, inputs)
-        (files / "bin/qt.conf").write_text("[Paths]\nPrefix=..\nPlugins=lib/vocum-private/qt6/plugins\n")
-        run("flatpak", "build-finish", "--command=vocum",
+        (files / "bin/qt.conf").write_text("[Paths]\nPrefix=..\nPlugins=lib/vocom-private/qt6/plugins\n")
+        run("flatpak", "build-finish", "--command=vocom",
             "--sdk=org.freedesktop.Sdk/x86_64/25.08", *manifest["finish-args"],
             "--env=PIPEWIRE_CONFIG_DIR=/app/share/pipewire",
             f"--env=PIPEWIRE_MODULE_DIR={private}/pipewire-0.3",
@@ -86,8 +86,8 @@ def build(output_dir, icon_validator_flags):
         repo = work / "repo"
         run("flatpak", "build-export", "--arch=x86_64", *icon_validator_flags, repo, stage, "stable")
         arch = "x86_64" + (f"-v{tier}" if tier > 1 else "")
-        output = output_dir / f"Vocum-1.1.0-{arch}.flatpak"
-        with tempfile.TemporaryDirectory(dir=output_dir, prefix=".vocum-bundle-") as staging:
+        output = output_dir / f"Vocom-1.1.0-{arch}.flatpak"
+        with tempfile.TemporaryDirectory(dir=output_dir, prefix=".vocom-bundle-") as staging:
             artifact = Path(staging) / output.name
             run("flatpak", "build-bundle", "--arch=x86_64",
                 "--runtime-repo=https://flathub.org/repo/flathub.flatpakrepo",

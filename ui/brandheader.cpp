@@ -5,15 +5,15 @@
 #include <QPainter>
 #include <algorithm>
 
-namespace vocum {
+namespace vocom {
 
 BrandHeader::BrandHeader(QWidget *parent)
     : QWidget(parent), titleFamily_(QFontInfo(font()).family()),
-      cube_(QStringLiteral(":/vocum/brand-cube.svg")),
-      wordmark_(QStringLiteral(":/vocum/brand-wordmark.svg")),
-      ribbon_(QStringLiteral(":/vocum/vocum-ribbon.png")) {
+      cube_(QStringLiteral(":/vocom/brand-cube.svg")),
+      wordmark_(QStringLiteral(":/vocom/brand-wordmark.svg")),
+      ribbon_(QStringLiteral(":/vocom/vocom-ribbon.png")) {
     setObjectName(QStringLiteral("brandHeader"));
-    setAccessibleName(QStringLiteral("iruixos Vocum"));
+    setAccessibleName(QStringLiteral("iruixos Vocom"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     fitWindowHeight(760);
 }
@@ -52,7 +52,7 @@ void BrandHeader::paintEvent(QPaintEvent *) {
     wordmark_.render(&p, QRectF(left + 44 * scale, top + 3 * scale, 100 * scale, 29 * scale));
     p.setPen(Qt::white);
     p.drawText(QRectF(left, top + 38 * scale, w - left, lineHeight),
-               Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("Vocum"));
+               Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("Vocom"));
 
     QLinearGradient rule(0, 0, w, 0);
     rule.setColorAt(0, QColor("#f527a5"));

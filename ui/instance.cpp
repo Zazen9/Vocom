@@ -6,7 +6,7 @@
 #include <QDBusConnection>
 #include <QWidget>
 
-namespace vocum {
+namespace vocom {
 
 KDBusService *claimGuiInstance() {
     if (!QDBusConnection::sessionBus().isConnected()) return nullptr;

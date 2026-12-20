@@ -4,7 +4,7 @@
 #include <QAbstractButton>
 #include <QVariantAnimation>
 
-namespace vocum {
+namespace vocom {
 
 class BrandCredit : public QAbstractButton {
 public:

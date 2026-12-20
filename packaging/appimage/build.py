@@ -58,46 +58,46 @@ def build(args):
     digest = digest_field(runtime)
     target_dir = args.output_dir.resolve()
     target_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="vocum-appimage-") as temp:
+    with tempfile.TemporaryDirectory(prefix="vocom-appimage-") as temp:
         work = Path(temp)
-        appdir = work / "Vocum.AppDir"
+        appdir = work / "Vocom.AppDir"
         # Qt may spawn the system browser. Relative ELF search paths keep the bundled
-        # libraries inside Vocum and its helper, without exporting LD_LIBRARY_PATH.
+        # libraries inside Vocom and its helper, without exporting LD_LIBRARY_PATH.
         rpath = "LDFLAGS=-Wl,--disable-new-dtags,-rpath,'$$ORIGIN/../lib:$$ORIGIN/..'"
         subprocess.run(["make", "-C", str(PROJECT), "-j2", f"BUILD={work / 'build'}", "PREFIX=/usr",
-                        "LIBEXECDIR=/usr/lib/vocum", f"DESTDIR={appdir}", "CXXFLAGS=-O2 -march=x86-64 -mtune=generic", rpath, "install"], check=True)
+                        "LIBEXECDIR=/usr/lib/vocom", f"DESTDIR={appdir}", "CXXFLAGS=-O2 -march=x86-64 -mtune=generic", rpath, "install"], check=True)
         copy(HERE / "AppRun", appdir / "AppRun")
         (appdir / "usr/bin/qt.conf").write_text("[Paths]\nPrefix=..\nPlugins=lib/qt6/plugins\n")
-        for name, target in {"vocum.desktop": "usr/share/applications/vocum.desktop",
-                             "vocum.svg": "usr/share/icons/hicolor/scalable/apps/vocum.svg",
-                             ".DirIcon": "vocum.svg"}.items():
+        for name, target in {"vocom.desktop": "usr/share/applications/vocom.desktop",
+                             "vocom.svg": "usr/share/icons/hicolor/scalable/apps/vocom.svg",
+                             ".DirIcon": "vocom.svg"}.items():
             (appdir / name).symlink_to(target)
         prefix = appdir / "usr"
         inputs = bundle_libraries(prefix)
         # Restrict the private PipeWire plugin paths to the audio helper. A browser
-        # opened from Vocum then inherits the desktop's normal audio environment.
-        helper = prefix / "lib/vocum/vocum-engine"
+        # opened from Vocom then inherits the desktop's normal audio environment.
+        helper = prefix / "lib/vocom/vocom-engine"
         helper.rename(helper.with_suffix(".bin"))
-        copy(HERE / "vocum-engine", helper)
+        copy(HERE / "vocom-engine", helper)
         baseline = write_notices(prefix, inputs)
         write_runtime_notice(prefix / "share/licenses", runtime, args.runtime_licenses)
         # Each GLIBC_* string in an imported symbol version table names a required ABI.
         elf_files = [p for p in prefix.rglob("*") if p.is_file() and
-                     (p.name.endswith(".so") or ".so." in p.name or p.name in ("vocum", "vocum-engine.bin"))]
+                     (p.name.endswith(".so") or ".so." in p.name or p.name in ("vocom", "vocom-engine.bin"))]
         versions = [tuple(map(int, match.split(b"."))) for p in elf_files
                     for match in re.findall(rb"\bGLIBC_(2(?:\.[0-9]+)+)\x00", p.read_bytes())]
         glibc = ".".join(map(str, max(versions)))
         note = (f"Minimum glibc version: {glibc}\n"
                 f"Maximum x86-64 package architecture level: v{baseline}\n"
                 f"Standalone runtime SHA-256: {hashlib.sha256(runtime.read_bytes()).hexdigest()}\n")
-        (prefix / "share/doc/vocum/APPIMAGE-BUILD.txt").write_text(note)
+        (prefix / "share/doc/vocom/APPIMAGE-BUILD.txt").write_text(note)
         print(note, flush=True)
         payload = work / "payload.squashfs"
         subprocess.run(["mksquashfs", str(appdir), str(payload), "-noappend", "-no-xattrs", "-all-root",
                         "-no-progress", "-comp", "zstd", "-processors", "2"], check=True)
         architecture = "x86_64" + (f"-v{baseline}" if baseline > 1 else "")
-        target = target_dir / f"Vocum-1.1.0-{architecture}.AppImage"
-        with tempfile.NamedTemporaryFile(dir=target_dir, prefix=".vocum-", delete=False) as handle:
+        target = target_dir / f"Vocom-1.1.0-{architecture}.AppImage"
+        with tempfile.NamedTemporaryFile(dir=target_dir, prefix=".vocom-", delete=False) as handle:
             staging = Path(handle.name)
         try:
             with staging.open("w+b") as handle:

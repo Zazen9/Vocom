@@ -1,4 +1,4 @@
-//! Accordance's Silero gate adapted for Vocum's normalized, mono 48 kHz stream.
+//! Accordance's Silero gate adapted for Vocom's normalized, mono 48 kHz stream.
 mod detector;
 mod model;
 
@@ -54,14 +54,14 @@ impl SpeechGate {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn vocum_gate_new() -> *mut SpeechGate {
+pub extern "C" fn vocom_gate_new() -> *mut SpeechGate {
     SpeechGate::new().map_or(std::ptr::null_mut(), |gate| Box::into_raw(Box::new(gate)))
 }
 
 /// # Safety
 /// Pass a live, exclusive gate and disjoint buffers of 480 samples each.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn vocum_gate_process(
+pub unsafe extern "C" fn vocom_gate_process(
     gate: *mut SpeechGate,
     input: *const [f32; FRAME],
     output: *mut [f32; FRAME],
@@ -71,9 +71,9 @@ pub unsafe extern "C" fn vocum_gate_process(
 }
 
 /// # Safety
-/// Release each non-null pointer from vocum_gate_new exactly once.
+/// Release each non-null pointer from vocom_gate_new exactly once.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn vocum_gate_free(gate: *mut SpeechGate) {
+pub unsafe extern "C" fn vocom_gate_free(gate: *mut SpeechGate) {
     unsafe { drop(Box::from_raw(gate)) }
 }
 

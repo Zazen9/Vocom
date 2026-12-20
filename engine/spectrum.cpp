@@ -5,11 +5,11 @@
 #include <numbers>
 #include <stdexcept>
 
-namespace vocum {
+namespace vocom {
 
 namespace {
 // Keep the original FFT implementation available to reproduce the trained weights.
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
 void freePlan(fftwf_plan plan) { if (plan) fftwf_destroy_plan(plan); }
 #else
 void freePlan(GstFFTF32 *plan) { if (plan) gst_fft_f32_free(plan); }
@@ -21,7 +21,7 @@ Spectrum::Spectrum() {
         window[i] = std::sin(std::numbers::pi_v<float> * (i + .5f) / windowSize);
     lastMask.fill(1.f);
     runningMin.fill(std::numeric_limits<float>::max());
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
     forward = fftwf_plan_dft_r2c_1d(windowSize, signal.data(), coefficients.data(), FFTW_ESTIMATE);
     inverse = fftwf_plan_dft_c2r_1d(windowSize, coefficients.data(), signal.data(), FFTW_ESTIMATE);
 #else
@@ -65,7 +65,7 @@ void Spectrum::analyze(const float* input) {
     std::copy(frame.begin()+hop, frame.end(), frame.begin());
     for (int i=0; i<hop; ++i) frame[hop+i] = std::isfinite(input[i]) ? std::clamp(input[i], -2.f, 2.f) : 0.f;
     for (int i=0; i<windowSize; ++i) signal[i] = frame[i]*window[i];
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
     fftwf_execute(forward);
 #else
     gst_fft_f32_fft(forward, signal.data(), coefficients.data());
@@ -131,7 +131,7 @@ void Spectrum::reconstruct(const Gains& gains, float strength, float* output, co
         real *= gain;
         imaginary *= gain;
     }
-#ifdef VOCUM_TRAINING_FFTW
+#ifdef VOCOM_TRAINING_FFTW
     fftwf_execute(inverse);
 #else
     gst_fft_f32_inverse_fft(inverse, coefficients.data(), signal.data());

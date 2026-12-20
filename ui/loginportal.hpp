@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QVariantMap>
 
-namespace vocum {
+namespace vocom {
 
 class LoginPortalRequest final : public QObject {
     Q_OBJECT

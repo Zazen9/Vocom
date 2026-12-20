@@ -11,7 +11,7 @@
 #endif
 #include "weights.hpp"
 
-namespace vocum {
+namespace vocom {
 
 template<int Outputs, int InputsPlusBias>
 NN_DEVICE inline void hiddenLayer(const float (&weights)[Outputs][InputsPlusBias],

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace vocum {
+namespace vocom {
 
 struct InputDevice {
     std::string id;   // PipeWire node.name, suitable for remembering across logins.

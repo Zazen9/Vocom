@@ -26,13 +26,13 @@
 
 extern "C" {
 struct SpeechGate;
-SpeechGate* vocum_gate_new();
-void vocum_gate_process(SpeechGate*, const float* input, float* output, float strength);
-void vocum_gate_free(SpeechGate*);
+SpeechGate* vocom_gate_new();
+void vocom_gate_process(SpeechGate*, const float* input, float* output, float strength);
+void vocom_gate_free(SpeechGate*);
 }
 
 namespace {
-using vocum::hop;
+using vocom::hop;
 static_assert(hop == 480); // Rust speech gate frame size
 std::atomic_bool stopping{false};
 static_assert(std::atomic_bool::is_always_lock_free);
@@ -49,7 +49,7 @@ void report(const QJsonObject& event) {
 
 void listInputs() {
     QJsonArray sources;
-    for (const auto& device : vocum::list_inputs()) {
+    for (const auto& device : vocom::list_inputs()) {
         sources.append(QJsonObject{{"id", QString::fromStdString(device.id)},
                                    {"name", QString::fromStdString(device.name)}});
     }
@@ -58,7 +58,7 @@ void listInputs() {
 
 // Control messages arrive independently of graph activity. Closing the GUI pipe
 // ends the session even if the selected microphone stops delivering buffers.
-void readControls(std::atomic<int>& strength, vocum::MonitorControl& monitor, std::atomic_bool& cancelEcho) {
+void readControls(std::atomic<int>& strength, vocom::MonitorControl& monitor, std::atomic_bool& cancelEcho) {
     pollfd input{STDIN_FILENO, POLLIN, 0};
     QByteArray pending;
     while (!stopping.load()) {
@@ -83,7 +83,7 @@ void readControls(std::atomic<int>& strength, vocum::MonitorControl& monitor, st
             if (value >= 0 && value <= 100) strength.store(value);
             const auto listen = command.value("monitor");
             if (listen.isBool()) {
-                using Request = vocum::MonitorControl::Request;
+                using Request = vocom::MonitorControl::Request;
                 monitor.pending.store(listen.toBool() ? Request::Enable : Request::Disable);
             }
             const auto echo = command.value("echo");
@@ -96,15 +96,15 @@ void readControls(std::atomic<int>& strength, vocum::MonitorControl& monitor, st
 
 void stream(const QString& source, int initialStrength, bool initialEcho) {
     const auto runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (runtime.isEmpty()) throw std::runtime_error("Open Vocum in your desktop login session.");
-    QLockFile lock(runtime + "/vocum-microphone.lock");
+    if (runtime.isEmpty()) throw std::runtime_error("Open Vocom in your desktop login session.");
+    QLockFile lock(runtime + "/vocom-microphone.lock");
     lock.setStaleLockTime(0);
     if (!lock.tryLock(0))
-        throw std::runtime_error("Could not reserve the virtual microphone. Check for another running Vocum session.");
+        throw std::runtime_error("Could not reserve the virtual microphone. Check for another running Vocom session.");
 
     std::atomic<int> strength{initialStrength};
     std::atomic_bool cancelEcho{initialEcho};
-    vocum::MonitorControl monitor;
+    vocom::MonitorControl monitor;
     monitor.changed = [](bool enabled, const std::string& error) {
         QJsonObject event{{"event", "monitor"}, {"enabled", enabled}};
         if (!error.empty()) event.insert("message", QString::fromStdString(error));
@@ -114,14 +114,14 @@ void stream(const QString& source, int initialStrength, bool initialEcho) {
     // Ensure the control reader exits before its thread is joined during exception unwinding.
     struct StopOnExit { ~StopOnExit() { stopping.store(true); } } stopOnExit;
 
-    vocum::Denoiser denoiser;
+    vocom::Denoiser denoiser;
     if (stopping.load()) return;
     const QString gpu = QString::fromStdString(denoiser.gpuName());
-    std::unique_ptr<SpeechGate, decltype(&vocum_gate_free)> gate(vocum_gate_new(), vocum_gate_free);
+    std::unique_ptr<SpeechGate, decltype(&vocom_gate_free)> gate(vocom_gate_new(), vocom_gate_free);
     if (!gate) throw std::runtime_error("Could not load the embedded Silero VAD weights.");
     // The echo canceller runs on the CPU ahead of the network, which then
     // tracks noise in the microphone signal without the speaker output.
-    vocum::EchoCanceller echo;
+    vocom::EchoCanceller echo;
     std::array<float, hop> cancelled{};
     float peakIn = 0, peakOut = 0;
     int blocks = 0;
@@ -132,7 +132,7 @@ void stream(const QString& source, int initialStrength, bool initialEcho) {
         }
         const float* mic = playback ? cancelled.data() : in;
         denoiser.process(mic, out, amount, playback ? &echo.suppression : nullptr);
-        vocum_gate_process(gate.get(), mic, out, amount);
+        vocom_gate_process(gate.get(), mic, out, amount);
         for (int i = 0; i < hop; ++i) {
             peakIn = std::max(peakIn, std::abs(in[i]));
             peakOut = std::max(peakOut, std::abs(out[i]));
@@ -148,13 +148,13 @@ void stream(const QString& source, int initialStrength, bool initialEcho) {
         }
     };
     auto ready = [&gpu] { report({{"event", "ready"}, {"gpu", gpu}}); };
-    vocum::run_audio(source.toStdString(), filter, ready, stopping, monitor, cancelEcho);
+    vocom::run_audio(source.toStdString(), filter, ready, stopping, monitor, cancelEcho);
 }
 
 // Exercise the same loaded model, CUDA kernel, transforms and overlap-add path
 // as a real session, without accessing any microphone or modifying the graph.
 void checkGpu() {
-    vocum::Denoiser denoiser;
+    vocom::Denoiser denoiser;
     std::array<float, hop> input{}, output{};
     uint32_t random = 19;
     double inputEnergy = 0, outputEnergy = 0;

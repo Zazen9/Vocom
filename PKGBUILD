@@ -1,4 +1,4 @@
-pkgname=vocum
+pkgname=vocom
 pkgver=1.1.0
 pkgrel=1
 pkgdesc="Native CUDA microphone noise suppression for PipeWire"
@@ -7,18 +7,18 @@ license=('MIT')
 depends=('qt6-base' 'qt6-svg' 'kdbusaddons' 'kwindowsystem' 'gst-plugins-base-libs' 'pipewire' 'pipewire-audio' 'wireplumber' 'nvidia-utils')
 optdepends=('pipewire-pulse: use the virtual microphone in PulseAudio applications')
 makedepends=('pkgconf' 'gcc' 'rust' 'make')
-source=('vocum-src.tar')
+source=('vocom-src.tar')
 # build.sh fills in the checksum of the self-contained local sources.
 sha256sums=('SKIP')
 options=('!debug')
 
 build() {
-    cd "$srcdir/vocum"
+    cd "$srcdir/vocom"
     # Distribute one x86-64 binary across CachyOS machines with different CPUs.
     make CXXFLAGS="$CXXFLAGS -march=x86-64 -mtune=generic"
 }
 
 package() {
-    cd "$srcdir/vocum"
+    cd "$srcdir/vocom"
     make DESTDIR="$pkgdir" install
 }

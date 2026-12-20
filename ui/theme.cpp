@@ -10,7 +10,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace vocum {
+namespace vocom {
 namespace {
 
 // The coloured themes use the iruixos site's page, control and cube palettes.
@@ -64,7 +64,7 @@ QString styleSheet(const ThemeSpec &spec) {
         QCheckBox { spacing: 8px; padding: 3px 0; }
         QCheckBox:disabled { color: @muted; }
         QCheckBox::indicator { width: 17px; height: 17px; border-radius: 4px; border: 2px solid @muted; background: @surface; }
-        QCheckBox::indicator:checked { background: @hot; border-color: @hot; image: url(:/vocum/checkmark.svg); }
+        QCheckBox::indicator:checked { background: @hot; border-color: @hot; image: url(:/vocom/checkmark.svg); }
         QCheckBox::indicator:hover, QCheckBox::indicator:focus { border-color: @focus; }
         QCheckBox::indicator:disabled { background: @raised; border-color: @line; }
         QCheckBox::indicator:disabled:checked { background: @muted; }
@@ -102,7 +102,7 @@ QString styleSheet(const ThemeSpec &spec) {
     )");
     switch (spec.id) {
     case Theme::Dark:
-        // Keep the original Vocum palette for existing installations.
+        // Keep the original Vocom palette for existing installations.
         css += QStringLiteral(R"(
             QCheckBox:disabled, QPushButton:disabled, QComboBox:disabled { color:#a491a0; }
             QCheckBox::indicator { border-color:#c4afbf; }

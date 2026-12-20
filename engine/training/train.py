@@ -1,4 +1,4 @@
-"""Reproduce Vocum's local spectral mask model. See MODEL.md for build commands."""
+"""Reproduce Vocom's local spectral mask model. See MODEL.md for build commands."""
 import argparse
 import ctypes as C
 import os

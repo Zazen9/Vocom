@@ -8,12 +8,12 @@
 
 int main(int argc, char** argv) {
     const float strength = argc>1 ? std::strtof(argv[1],nullptr) : 1.f;
-    vocum::Spectrum spectrum;
-    std::array<float,vocum::hop> input,output;
-    vocum::Gains masks;
+    vocom::Spectrum spectrum;
+    std::array<float,vocom::hop> input,output;
+    vocom::Gains masks;
     while (std::fread(input.data(),sizeof(float),input.size(),stdin)==input.size()) {
         spectrum.analyze(input.data());
-        for (int k=0;k<vocum::bins;++k) masks[k]=vocum::predict(spectrum.observations[k].data());
+        for (int k=0;k<vocom::bins;++k) masks[k]=vocom::predict(spectrum.observations[k].data());
         spectrum.reconstruct(masks,strength,output.data());
         if (std::fwrite(output.data(),sizeof(float),output.size(),stdout)!=output.size()) return 1;
     }

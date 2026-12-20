@@ -4,7 +4,7 @@
 #include <numbers>
 #include <stdexcept>
 
-namespace vocum {
+namespace vocom {
 
 namespace {
 constexpr int partitions = 25;          // 25 hops cover 250 ms of speaker latency and room echo.

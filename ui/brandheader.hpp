@@ -4,7 +4,7 @@
 #include <QSvgRenderer>
 #include <QWidget>
 
-namespace vocum {
+namespace vocom {
 
 class BrandHeader : public QWidget {
 public:

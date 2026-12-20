@@ -8,7 +8,7 @@
 #include <QUuid>
 #include <utility>
 
-namespace vocum {
+namespace vocom {
 namespace {
 constexpr auto service = "org.freedesktop.portal.Desktop";
 constexpr auto portal = "/org/freedesktop/portal/desktop";
@@ -30,7 +30,7 @@ void LoginPortalRequest::start() {
     auto bus = QDBusConnection::sessionBus();
     // Subscribe before making the call. A portal may respond immediately for an existing grant.
     const QString sender = bus.baseService().mid(1).replace('.', '_');
-    const QString token = "vocum_" + QUuid::createUuid().toString(QUuid::Id128);
+    const QString token = "vocom_" + QUuid::createUuid().toString(QUuid::Id128);
     if (!bus.isConnected() || !listen(QString("%1/request/%2/%3").arg(portal, sender, token))) {
         finish("Could not reach the desktop portal to change the login setting.");
         return;
@@ -41,9 +41,9 @@ void LoginPortalRequest::start() {
     });
     const bool autostart = mode_ != LoginMode::Off;
     QVariantMap options{{"handle_token", token}, {"autostart", autostart},
-                        {"reason", "Apply the Vocum startup preference for your desktop session."}};
+                        {"reason", "Apply the Vocom startup preference for your desktop session."}};
     if (autostart)
-        options.insert("commandline", QStringList{"vocum", mode_ == LoginMode::Filter ? "--login-filter" : "--login"});
+        options.insert("commandline", QStringList{"vocom", mode_ == LoginMode::Filter ? "--login-filter" : "--login"});
     auto method = QDBusMessage::createMethodCall(service, portal, "org.freedesktop.portal.Background", "RequestBackground");
     method << QString() << options;
     auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(method), this);

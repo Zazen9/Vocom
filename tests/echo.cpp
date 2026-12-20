@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace {
-using namespace vocum;
+using namespace vocom;
 
 // Speech-like source: coloured noise shaped into syllables with pauses between them.
 class Talker {

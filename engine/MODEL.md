@@ -1,20 +1,20 @@
-# Vocum spectral mask model
+# Vocom spectral mask model
 
-Vocum processes local mono speech at 48 kHz with 480-sample hops and a 960-sample sine window. The GStreamer FFT library performs the forward and inverse transforms at runtime. Each hop provides 481 frequency bins. Sixteen features per bin describe the local spectrum, power history, a running noise estimate and pitch. A shared 16 → 32 → 16 → 1 multilayer perceptron predicts the speech mask. It has 1,089 learned parameters and runs on CUDA through the NVIDIA driver. A short release smooths the mask before overlap-add reconstruction. Analysis and synthesis add one 10 ms hop of delay, in addition to audio routing and computation.
+Vocom processes local mono speech at 48 kHz with 480-sample hops and a 960-sample sine window. The GStreamer FFT library performs the forward and inverse transforms at runtime. Each hop provides 481 frequency bins. Sixteen features per bin describe the local spectrum, power history, a running noise estimate and pitch. A shared 16 → 32 → 16 → 1 multilayer perceptron predicts the speech mask. It has 1,089 learned parameters and runs on CUDA through the NVIDIA driver. A short release smooths the mask before overlap-add reconstruction. Analysis and synthesis add one 10 ms hop of delay, in addition to audio routing and computation.
 
 The kernel and its weights are embedded in the service. Startup checks 481 GPU predictions against the same network evaluated on the CPU. Live inference requires a working CUDA device. The CPU reference executable below is a development tool.
 
 ## Live speech gate
 
-The live service also runs Accordance’s Rust Silero VAD on the microphone after optional echo cancellation and before spectral suppression. Only the detector downsamples to 16 kHz. It updates the speech probability every 512 samples (32 ms). Vocum passes audio until the first prediction, since it has no RNNoise startup detector.
+The live service also runs Accordance’s Rust Silero VAD on the microphone after optional echo cancellation and before spectral suppression. Only the detector downsamples to 16 kHz. It updates the speech probability every 512 samples (32 ms). Vocom passes audio until the first prediction, since it has no RNNoise startup detector.
 
 A probability of 0.30 opens the gate. While open, 0.25 renews the 200 ms hold. Gain rises over 2 ms and falls over 80 ms. At full suppression the closed gate mutes the denoised output. At lower settings it passes the remaining fraction of the signal. One additional hop of lookahead brings the total algorithmic delay to 20 ms. The CUDA check and the spectral model measurements below exclude the gate.
 
 ## Training data and limitations
 
-The included weights were trained specifically for Vocum. The deterministic mixture generator uses 12 English sentences, six eSpeak NG accents, ten voice variants, randomized speed and pitch, short simulated reflections, and aspiration augmentation. It generated 140 utterance mixtures and sampled 2,074,449 time-frequency observations. Noise sources included spectrally tilted broadband noise, harmonic motors, resonant clicks and band-limited air noise. The learning target was the ratio of clean speech power to total clean-plus-noise power. Training used float32 Adam for 5,500 updates with a batch of 768 observations. The trainer contains the sentence list, seed, feature sampling and optimizer settings.
+The included weights were trained specifically for Vocom. The deterministic mixture generator uses 12 English sentences, six eSpeak NG accents, ten voice variants, randomized speed and pitch, short simulated reflections, and aspiration augmentation. It generated 140 utterance mixtures and sampled 2,074,449 time-frequency observations. Noise sources included spectrally tilted broadband noise, harmonic motors, resonant clicks and band-limited air noise. The learning target was the ratio of clean speech power to total clean-plus-noise power. Training used float32 Adam for 5,500 updates with a batch of 768 observations. The trainer contains the sentence list, seed, feature sampling and optimizer settings.
 
-The model targets one foreground voice and common background noise. Only synthetic English speech was used for training. Quality can vary with language, microphones, loud transients and competing voices. Vocum has no far-end reference signal for acoustic echo cancellation.
+The model targets one foreground voice and common background noise. Only synthetic English speech was used for training. Quality can vary with language, microphones, loud transients and competing voices. Vocom has no far-end reference signal for acoustic echo cancellation.
 
 ## Recorded-speech evaluation
 
@@ -31,12 +31,12 @@ Clean recordings averaged 28.65 dB SI-SDR at full strength. At zero strength the
 
 ## Reproducing the model
 
-Run from the Vocum directory. The training tools require NumPy, eSpeak NG, FFTW, a C++20 compiler and Clang with its NVPTX backend. The application uses the checked-in weights and PTX during normal builds.
+Run from the Vocom directory. The training tools require NumPy, eSpeak NG, FFTW, a C++20 compiler and Clang with its NVPTX backend. The application uses the checked-in weights and PTX during normal builds.
 
 ```sh
-g++ -std=c++20 -O2 -DVOCUM_TRAINING_FFTW -fPIC -shared engine/training/frontend.cpp engine/spectrum.cpp -lfftw3f -o /tmp/vocum-features.so
+g++ -std=c++20 -O2 -DVOCOM_TRAINING_FFTW -fPIC -shared engine/training/frontend.cpp engine/spectrum.cpp -lfftw3f -o /tmp/vocom-features.so
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python engine/training/train.py \
-    --frontend /tmp/vocum-features.so --out engine/weights.hpp
+    --frontend /tmp/vocom-features.so --out engine/weights.hpp
 engine/training/embed-kernel.sh
 ```
 
@@ -47,11 +47,11 @@ Retraining from the generated mixtures and compiling the CUDA kernel on that set
 | Generated file | SHA-256 |
 | --- | --- |
 | `engine/weights.hpp` | `38cda79064379b652e46e9797d7ab6e18d30c3679a31a24bfab34aff06b02d51` |
-| `engine/kernel.hpp` | `6750e2f70c78f9ffcdc1b5e214cfc7958f2fe9393acfa1d004b4809d1f199a93` |
+| `engine/kernel.hpp` | `7f2ef8bb3dec78953e3c208e8ed1cfe00d3c9da76db8277ea99eb081eaac28d9` |
 
 The recorded-speech evaluation also uses FFmpeg to decode the reference clips.
 
 ```sh
-g++ -std=c++20 -O2 engine/training/reference.cpp engine/spectrum.cpp $(pkg-config --cflags --libs gstreamer-fft-1.0) -o /tmp/vocum-reference
-OPENBLAS_NUM_THREADS=1 python engine/training/evaluate.py /tmp/vocum-reference
+g++ -std=c++20 -O2 engine/training/reference.cpp engine/spectrum.cpp $(pkg-config --cflags --libs gstreamer-fft-1.0) -o /tmp/vocom-reference
+OPENBLAS_NUM_THREADS=1 python engine/training/evaluate.py /tmp/vocom-reference
 ```

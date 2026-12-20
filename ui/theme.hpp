@@ -7,7 +7,7 @@
 class QPainter;
 class QRect;
 
-namespace vocum {
+namespace vocom {
 
 enum class Theme { Dark, RetroTerminal, Aero, Vapourwave, Archmage };
 

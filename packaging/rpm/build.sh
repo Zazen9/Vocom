@@ -2,9 +2,9 @@
 set -euo pipefail
 
 project=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-spec="$project/packaging/rpm/vocum.spec"
+spec="$project/packaging/rpm/vocom.spec"
 version=$(awk '$1 == "Version:" { print $2; exit }' "$spec")
-source_name="vocum-$version.tar.gz"
+source_name="vocom-$version.tar.gz"
 output=$project
 fedora_release=
 source_only=false
@@ -37,7 +37,7 @@ mkdir "$staging/input" "$staging/result"
 cd -- "$project"
 tar --create --gzip --file="$staging/input/$source_name" \
     --sort=name --mtime="@${SOURCE_DATE_EPOCH:-0}" --owner=0 --group=0 --numeric-owner \
-    --exclude=__pycache__ --transform="flags=r;s,^,vocum-$version/," \
+    --exclude=__pycache__ --transform="flags=r;s,^,vocom-$version/," \
     audio engine resources service tests ui packaging/rpm Makefile build.sh PKGBUILD \
     README.md RELEASE_NOTES_*.md PROVENANCE.md LICENSE THIRD-PARTY.md COPYING.LGPL-3.0 COPYING.GPL-3.0
 cp -- "$staging/input/$source_name" "$output/"
@@ -69,29 +69,29 @@ fi
 
 # Stream through the container so the host checkout and its SELinux labels
 # remain private, and both rootless and rootful builders return user-owned RPMs.
-cp -- "$spec" "$staging/input/vocum.spec"
-tar -C "$staging/input" -cf - "$source_name" vocum.spec |
+cp -- "$spec" "$staging/input/vocom.spec"
+tar -C "$staging/input" -cf - "$source_name" vocom.spec |
     "$runtime" run --rm -i --platform linux/amd64 "registry.fedoraproject.org/fedora:$fedora_release" \
     bash -euo pipefail -c '
         exec 3>&1 1>&2
         dnf5 -y install rpm-build redhat-rpm-config dnf5-plugins tar gzip </dev/null
-        top=/tmp/vocum-rpmbuild
+        top=/tmp/vocom-rpmbuild
         mkdir -p "$top/SOURCES" "$top/export"
         tar --no-same-owner -C "$top/SOURCES" -xf -
-        spec="$top/SOURCES/vocum.spec"
+        spec="$top/SOURCES/vocom.spec"
         dnf5 -y builddep "$spec"
         rpmbuild -ba --define "_topdir $top" "$spec"
-        binary=("$top"/RPMS/x86_64/vocum-[0-9]*.x86_64.rpm)
+        binary=("$top"/RPMS/x86_64/vocom-[0-9]*.x86_64.rpm)
         dnf5 -y install "${binary[@]}"
-        rpm -V vocum
-        /usr/bin/vocum --help
-        cp -- "${binary[@]}" "$top"/SRPMS/vocum-*.src.rpm "$top/export/"
+        rpm -V vocom
+        /usr/bin/vocom --help
+        cp -- "${binary[@]}" "$top"/SRPMS/vocom-*.src.rpm "$top/export/"
         cd "$top/export"
         tar -cf - -- *.rpm >&3
     ' >"$staging/rpms.tar"
 
 tar -C "$staging/result" -xf "$staging/rpms.tar"
-binary=("$staging/result"/vocum-"$version"-*.fc"$fedora_release".x86_64.rpm)
-source_rpm=("$staging/result"/vocum-"$version"-*.fc"$fedora_release".src.rpm)
+binary=("$staging/result"/vocom-"$version"-*.fc"$fedora_release".x86_64.rpm)
+source_rpm=("$staging/result"/vocom-"$version"-*.fc"$fedora_release".src.rpm)
 cp -- "${binary[@]}" "${source_rpm[@]}" "$output/"
 printf 'Built %s and %s in %s\n' "$(basename "${binary[0]}")" "$(basename "${source_rpm[0]}")" "$output"

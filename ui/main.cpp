@@ -46,14 +46,14 @@
 
 namespace {
 
-#ifndef VOCUM_ENGINE_RELATIVE_PATH
-#define VOCUM_ENGINE_RELATIVE_PATH "../lib/vocum/vocum-engine"
+#ifndef VOCOM_ENGINE_RELATIVE_PATH
+#define VOCOM_ENGINE_RELATIVE_PATH "../lib/vocom/vocom-engine"
 #endif
 
 QString enginePath() {
-    const auto adjacent = QCoreApplication::applicationDirPath() + "/vocum-engine";
+    const auto adjacent = QCoreApplication::applicationDirPath() + "/vocom-engine";
     if (QFileInfo(adjacent).isExecutable()) return adjacent;
-    return QDir::cleanPath(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral(VOCUM_ENGINE_RELATIVE_PATH)));
+    return QDir::cleanPath(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral(VOCOM_ENGINE_RELATIVE_PATH)));
 }
 
 QLabel *label(const QString &text, const char *style) {
@@ -82,7 +82,7 @@ public:
         setAccessibleName("Input and filtered peak levels in dBFS");
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
-    void setTheme(vocum::Theme theme) {
+    void setTheme(vocom::Theme theme) {
         theme_ = theme;
         update();
     }
@@ -109,7 +109,7 @@ private:
         const qreal step = qreal(right - left) / segments;
         const qreal fraction = (db + 60.) / 60.;
         QLinearGradient gradient(left, 0, right, 0);
-        const auto &colors = vocum::themeColors(theme_);
+        const auto &colors = vocom::themeColors(theme_);
         const auto &stops = filtered ? colors.filteredMeter : colors.inputMeter;
         gradient.setColorAt(0., stops[0]);
         gradient.setColorAt(.55, stops[1]);
@@ -125,21 +125,21 @@ private:
         const QString value = db <= -60. ? QStringLiteral("−∞") : QString::number(db, 'f', 1);
         p.drawText(QRect(right + 3, y - 10, width() - right - 3, 20), Qt::AlignRight | Qt::AlignVCenter, value);
     }
-    vocum::Theme theme_ = vocum::Theme::Dark;
+    vocom::Theme theme_ = vocom::Theme::Dark;
     double input_ = -60., output_ = -60.;
 };
 
 enum class Mode { Idle, Starting, Running, Stopping };
 
-class VocumWindow : public QWidget {
+class VocomWindow : public QWidget {
 public:
-    explicit VocumWindow(const QIcon &icon, bool loginFilter = false) : loginPending_(loginFilter) {
-        theme_ = vocum::themeFromSlug(settings_.value("theme").toString());
-        setObjectName("vocumWindow");
+    explicit VocomWindow(const QIcon &icon, bool loginFilter = false) : loginPending_(loginFilter) {
+        theme_ = vocom::themeFromSlug(settings_.value("theme").toString());
+        setObjectName("vocomWindow");
         // Capture the desktop typeface for the shared brand title before theming the controls.
-        banner_ = new vocum::BrandHeader(this);
-        vocum::applyTheme(theme_);
-        setWindowTitle("Vocum");
+        banner_ = new vocom::BrandHeader(this);
+        vocom::applyTheme(theme_);
+        setWindowTitle("Vocom");
         setWindowIcon(icon);
         auto *shell = new QVBoxLayout(this);
         shell->setContentsMargins(0, 0, 0, 0);
@@ -224,10 +224,10 @@ public:
         login_->setAccessibleName("At login");
         login_->setObjectName("loginMode");
         loginLabel->setBuddy(login_);
-        login_->addItem("Don’t start", int(vocum::LoginMode::Off));
-        login_->addItem("Open Vocum", int(vocum::LoginMode::Open));
-        login_->addItem("Start filtering", int(vocum::LoginMode::Filter));
-        login_->setCurrentIndex(login_->findData(int(vocum::loginMode())));
+        login_->addItem("Don’t start", int(vocom::LoginMode::Off));
+        login_->addItem("Open Vocom", int(vocom::LoginMode::Open));
+        login_->addItem("Start filtering", int(vocom::LoginMode::Filter));
+        login_->setCurrentIndex(login_->findData(int(vocom::loginMode())));
         loginLine->addWidget(loginLabel);
         loginLine->addStretch();
         loginLine->addWidget(login_);
@@ -238,10 +238,10 @@ public:
         themeSelector->setAccessibleName("Theme");
         themeSelector->setObjectName("themeSelector");
         themeLabel->setBuddy(themeSelector);
-        for (auto theme : {vocum::Theme::Dark, vocum::Theme::RetroTerminal,
-                           vocum::Theme::Aero, vocum::Theme::Vapourwave, vocum::Theme::Archmage})
-            themeSelector->addItem(vocum::themeName(theme), vocum::themeSlug(theme));
-        themeSelector->setCurrentIndex(themeSelector->findData(vocum::themeSlug(theme_)));
+        for (auto theme : {vocom::Theme::Dark, vocom::Theme::RetroTerminal,
+                           vocom::Theme::Aero, vocom::Theme::Vapourwave, vocom::Theme::Archmage})
+            themeSelector->addItem(vocom::themeName(theme), vocom::themeSlug(theme));
+        themeSelector->setCurrentIndex(themeSelector->findData(vocom::themeSlug(theme_)));
         themeLine->addWidget(themeLabel);
         themeLine->addStretch();
         themeLine->addWidget(themeSelector);
@@ -260,7 +260,7 @@ public:
         auto *output = new QHBoxLayout;
         output->addWidget(label("Virtual microphone", "muted"));
         output->addStretch();
-        output->addWidget(label("Vocum Microphone", "field"));
+        output->addWidget(label("Vocom Microphone", "field"));
         page->addLayout(output);
         status_ = label({}, "status");
         status_->setWordWrap(true);
@@ -276,7 +276,7 @@ public:
         hide_->hide();
         actions->addWidget(hide_);
         page->addLayout(actions);
-        auto *credit = new vocum::BrandCredit(body);
+        auto *credit = new vocom::BrandCredit(body);
         credit->setTheme(theme_);
         auto *footer = new QGridLayout;
         footer->setHorizontalSpacing(0);
@@ -285,32 +285,32 @@ public:
         footer->addWidget(credit, 0, 1);
         const QString version = QCoreApplication::applicationVersion();
         auto *versionLabel = label(QStringLiteral("v%1").arg(version), "muted");
-        versionLabel->setAccessibleName(QStringLiteral("Vocum version %1").arg(version));
+        versionLabel->setAccessibleName(QStringLiteral("Vocom version %1").arg(version));
         footer->addWidget(versionLabel, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
         page->addLayout(footer);
 
         connect(themeSelector, &QComboBox::currentIndexChanged, this, [this, themeSelector, credit] {
-            theme_ = vocum::themeFromSlug(themeSelector->currentData().toString());
-            settings_.setValue("theme", vocum::themeSlug(theme_));
-            vocum::applyTheme(theme_);
+            theme_ = vocom::themeFromSlug(themeSelector->currentData().toString());
+            settings_.setValue("theme", vocom::themeSlug(theme_));
+            vocom::applyTheme(theme_);
             meters_->setTheme(theme_);
             credit->setTheme(theme_);
             update();
         });
 
         connect(login_, &QComboBox::currentIndexChanged, this, [this] {
-            auto mode = static_cast<vocum::LoginMode>(login_->currentData().toInt());
+            auto mode = static_cast<vocom::LoginMode>(login_->currentData().toInt());
             loginChangePending_ = true;
             login_->setEnabled(false);
-            vocum::requestLoginMode(mode, this, [this, mode](const QString &error) {
+            vocom::requestLoginMode(mode, this, [this, mode](const QString &error) {
                 loginChangePending_ = false;
                 if (!error.isEmpty()) {
                     QSignalBlocker blocker(login_);
-                    login_->setCurrentIndex(login_->findData(int(vocum::loginMode())));
+                    login_->setCurrentIndex(login_->findData(int(vocom::loginMode())));
                     QMessageBox::warning(this, "At login", error);
                 } else {
                     cancelLoginStart();
-                    if (mode == vocum::LoginMode::Filter && input_->currentIndex() >= 0)
+                    if (mode == vocom::LoginMode::Filter && input_->currentIndex() >= 0)
                         settings_.setValue("input", input_->currentData());
                 }
                 renderState();
@@ -360,7 +360,7 @@ public:
 
     bool hasTray() const { return tray_ != nullptr; }
 
-    ~VocumWindow() override {
+    ~VocomWindow() override {
         // The helper also tears down its PipeWire objects when stdin closes.
         disconnect(&search_, nullptr, this, nullptr);
         disconnect(&worker_, nullptr, this, nullptr);
@@ -386,7 +386,7 @@ protected:
     void paintEvent(QPaintEvent *event) override {
         QWidget::paintEvent(event);
         QPainter painter(this);
-        vocum::paintThemeBackdrop(painter, rect(), theme_);
+        vocom::paintThemeBackdrop(painter, rect(), theme_);
     }
 
     void closeEvent(QCloseEvent *event) override {
@@ -403,10 +403,10 @@ private:
         if (!QSystemTrayIcon::isSystemTrayAvailable()) return;
         tray_ = new QSystemTrayIcon(icon, this);
         auto *menu = new QMenu(this);
-        menu->addAction("Open Vocum", this, [this] { showPanel(); });
+        menu->addAction("Open Vocom", this, [this] { showPanel(); });
         trayStop_ = menu->addAction("Stop filtering", this, [this] { stopFilter(); });
         menu->addSeparator();
-        menu->addAction("Quit Vocum", this, [this] {
+        menu->addAction("Quit Vocom", this, [this] {
             if (mode_ == Mode::Idle) qApp->quit();
             else { quitAfterStop_ = true; stopFilter(); }
         });
@@ -429,7 +429,7 @@ private:
         connect(&search_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) {
                 searchTimer_.stop();
-                issue_ = "Vocum could not start its audio helper. Reinstall the Vocum package.";
+                issue_ = "Vocom could not start its audio helper. Reinstall the Vocom package.";
                 finishDiscovery(false);
             }
         });
@@ -467,7 +467,7 @@ private:
         });
         connect(&worker_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) {
-                issue_ = "Vocum could not start its audio helper. Reinstall the Vocum package.";
+                issue_ = "Vocom could not start its audio helper. Reinstall the Vocom package.";
                 endSession();
             }
         });
@@ -602,7 +602,7 @@ private:
         case Mode::Idle:
             state = scanning_ ? "Scanning" : issue_.isEmpty() ? "Standby" : "Attention";
             button = "Start filtering";
-            info = scanning_ ? "Looking for microphones…" : "Start filtering, then select Vocum Microphone in your calling or recording app.";
+            info = scanning_ ? "Looking for microphones…" : "Start filtering, then select Vocom Microphone in your calling or recording app.";
             if (loginRetry_.isActive()) info = "Waiting for the saved microphone…";
             break;
         case Mode::Starting:
@@ -613,7 +613,7 @@ private:
         case Mode::Running:
             state = "Filtering";
             button = "Stop filtering";
-            info = "Select Vocum Microphone in your calling or recording app.";
+            info = "Select Vocom Microphone in your calling or recording app.";
             if (!gpu_.isEmpty()) info += "\nProcessing on " + gpu_ + ".";
             // Filtered playback reaches the default output, so it cannot be told apart from echo.
             if (echo_->isChecked() && monitor_->isChecked()) info += "\nEcho cancellation pauses while you listen.";
@@ -632,7 +632,7 @@ private:
         setStyleFlag(status_, "issue", !message.isEmpty());
         start_->setText(button);
         if (tray_) {
-            tray_->setToolTip("Vocum · " + state);
+            tray_->setToolTip("Vocom · " + state);
             trayStop_->setEnabled(active || mode_ == Mode::Starting);
         }
     }
@@ -646,8 +646,8 @@ private:
     }
 
     QSettings settings_;
-    vocum::BrandHeader *banner_;
-    vocum::Theme theme_ = vocum::Theme::Dark;
+    vocom::BrandHeader *banner_;
+    vocom::Theme theme_ = vocom::Theme::Dark;
     QComboBox *input_, *login_;
     QCheckBox *monitor_, *echo_;
     QSlider *strength_;
@@ -675,13 +675,13 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         const auto flag = QByteArray(argv[1]);
         if (flag == "--version") {
-            std::puts("Vocum " VOCUM_VERSION);
+            std::puts("Vocom " VOCOM_VERSION);
             return 0;
         }
         if (flag == "--help" || flag == "-h") {
-            std::puts("Usage: vocum [--version | --check | --list-inputs | --login | --login-filter]\n"
+            std::puts("Usage: vocom [--version | --check | --list-inputs | --login | --login-filter]\n"
                       "Run without arguments to open the microphone control panel.\n"
-                      "  --version      Print the Vocum version.\n"
+                      "  --version      Print the Vocom version.\n"
                       "  --check        Check the CUDA audio engine and print diagnostics.\n"
                       "  --list-inputs  List available microphone inputs as JSON.\n"
                       "  --login        Open the control panel at login.\n"
@@ -698,19 +698,19 @@ int main(int argc, char **argv) {
         }
     }
     QApplication app(argc, argv);
-    QApplication::setApplicationName("Vocum");
-    QApplication::setApplicationVersion(QStringLiteral(VOCUM_VERSION));
-    QApplication::setOrganizationName("Vocum");
+    QApplication::setApplicationName("Vocom");
+    QApplication::setApplicationVersion(QStringLiteral(VOCOM_VERSION));
+    QApplication::setOrganizationName("Vocom");
     QApplication::setOrganizationDomain("iruixos.com");
-    const QString desktopId = vocum::inVocumFlatpak() ? vocum::flatpakId : "vocum";
+    const QString desktopId = vocom::inVocomFlatpak() ? vocom::flatpakId : "vocom";
     QApplication::setDesktopFileName(desktopId);
-    auto *instance = vocum::claimGuiInstance();
+    auto *instance = vocom::claimGuiInstance();
     app.setStyle("Fusion");
-    const QIcon icon = QIcon::fromTheme(desktopId, QIcon(":/vocum/vocum.svg"));
+    const QIcon icon = QIcon::fromTheme(desktopId, QIcon(":/vocom/vocom.svg"));
     app.setWindowIcon(icon);
     const bool loginFilter = app.arguments().contains("--login-filter");
-    VocumWindow window(icon, loginFilter);
-    vocum::connectGuiActivation(instance, window);
+    VocomWindow window(icon, loginFilter);
+    vocom::connectGuiActivation(instance, window);
     if (!loginFilter || !window.hasTray()) window.show();
     return app.exec();
 }

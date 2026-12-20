@@ -1,4 +1,4 @@
-Name:           vocum
+Name:           vocom
 Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Native CUDA microphone noise suppression for PipeWire
@@ -26,7 +26,7 @@ Requires:       pipewire
 Requires:       wireplumber
 
 %description
-Vocum filters microphone noise on an NVIDIA GPU and publishes the result as a
+Vocom filters microphone noise on an NVIDIA GPU and publishes the result as a
 PipeWire microphone. The desktop control panel supports live monitoring, five
 themes and per-user login startup. Filtering uses the CUDA driver provided by
 the host's NVIDIA installation.
@@ -36,23 +36,23 @@ the host's NVIDIA installation.
 
 %build
 %set_build_flags
-%make_build VOCUM_VERSION=%{version} PREFIX=%{_prefix} LIBEXECDIR=%{_libexecdir}/%{name}
+%make_build VOCOM_VERSION=%{version} PREFIX=%{_prefix} LIBEXECDIR=%{_libexecdir}/%{name}
 
 %install
-%make_install VOCUM_VERSION=%{version} PREFIX=%{_prefix} LIBEXECDIR=%{_libexecdir}/%{name}
+%make_install VOCOM_VERSION=%{version} PREFIX=%{_prefix} LIBEXECDIR=%{_libexecdir}/%{name}
 
 %check
-desktop-file-validate %{buildroot}%{_datadir}/applications/vocum.desktop
-test -x %{buildroot}%{_libexecdir}/%{name}/vocum-engine
-%{buildroot}%{_bindir}/vocum --help
+desktop-file-validate %{buildroot}%{_datadir}/applications/vocom.desktop
+test -x %{buildroot}%{_libexecdir}/%{name}/vocom-engine
+%{buildroot}%{_bindir}/vocom --help
 # Device discovery reaches the installed helper even in a build with no sound server.
-reply=$(PIPEWIRE_REMOTE=vocum-rpm-check %{buildroot}%{_bindir}/vocum --list-inputs) || :
+reply=$(PIPEWIRE_REMOTE=vocom-rpm-check %{buildroot}%{_bindir}/vocom --list-inputs) || :
 echo "$reply" | grep -Eq '"sources":\[|"event":"error"'
 
 %files
 %license %{_licensedir}/%{name}/
 %doc %{_docdir}/%{name}/
-%{_bindir}/vocum
+%{_bindir}/vocom
 %{_libexecdir}/%{name}/
-%{_datadir}/applications/vocum.desktop
-%{_datadir}/icons/hicolor/scalable/apps/vocum.svg
+%{_datadir}/applications/vocom.desktop
+%{_datadir}/icons/hicolor/scalable/apps/vocom.svg

@@ -3,7 +3,7 @@
 #include <complex>
 #include <vector>
 
-namespace vocum {
+namespace vocom {
 
 // Removes desktop playback that the microphone picks up from the speakers.
 // A partitioned frequency-domain adaptive filter models 250 ms of the

@@ -8,11 +8,11 @@ import wave
 FRAME = 480
 Block = c.c_float * FRAME
 lib = c.CDLL(sys.argv[1])
-lib.vocum_gate_new.restype = c.c_void_p
-lib.vocum_gate_process.argtypes = [c.c_void_p, Block, Block, c.c_float]
-lib.vocum_gate_process.restype = None
-lib.vocum_gate_free.argtypes = [c.c_void_p]
-lib.vocum_gate_free.restype = None
+lib.vocom_gate_new.restype = c.c_void_p
+lib.vocom_gate_process.argtypes = [c.c_void_p, Block, Block, c.c_float]
+lib.vocom_gate_process.restype = None
+lib.vocom_gate_free.argtypes = [c.c_void_p]
+lib.vocom_gate_free.restype = None
 
 
 def retained_energy(path):
@@ -21,7 +21,7 @@ def retained_energy(path):
             raise ValueError(f"Expected mono PCM16 at 48 kHz in {path}")
         samples = struct.unpack(f"<{clip.getnframes()}h", clip.readframes(clip.getnframes()))
 
-    gate = lib.vocum_gate_new()
+    gate = lib.vocom_gate_new()
     if not gate:
         raise RuntimeError("Silero startup failed")
     try:
@@ -31,12 +31,12 @@ def retained_energy(path):
         energy = 0.
         for start in range(-50 * FRAME, len(samples) + 2 * FRAME, FRAME):
             current = Block() if start < 0 else Block(*(s / 32768 for s in samples[start:start + FRAME]))
-            lib.vocum_gate_process(gate, current, previous, 1.)
+            lib.vocom_gate_process(gate, current, previous, 1.)
             energy += sum(s * s for s in previous)
             previous = current
         return energy / sum((s / 32768) ** 2 for s in samples)
     finally:
-        lib.vocum_gate_free(gate)
+        lib.vocom_gate_free(gate)
 
 
 sounds = Path("/usr/share/sounds/alsa")
